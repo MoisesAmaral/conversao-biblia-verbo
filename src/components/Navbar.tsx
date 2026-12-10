@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { List, X } from "@phosphor-icons/react";
-import logoMark from "../assets/logo-mark.png";
+import { Logo } from "./Logo";
 import { appUrl, navLinks } from "../data/site";
 
 export function Navbar() {
@@ -22,8 +22,7 @@ export function Navbar() {
     >
       <nav className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 lg:px-8">
         <a href="#topo" className="flex items-center gap-2.5" aria-label="Bíblia Verbo, início">
-          <img src={logoMark} alt="" className="h-8 w-8 object-contain" />
-          <span className="text-[17px] font-bold tracking-tight text-fg">Bíblia Verbo</span>
+          <Logo className="h-8 w-auto" alt="" />
         </a>
 
         <div className="ml-6 hidden items-center gap-1 lg:flex">

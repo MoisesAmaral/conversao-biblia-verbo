@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "../context/ThemeContext";
 import { desktop, UpdateInfo } from "../lib/desktop";
+import { Logo } from "./Logo";
 
 /**
  * Só no app Windows: faixa de 32px no topo para arrastar a janela (os botões
@@ -21,6 +22,7 @@ export default function DesktopChrome() {
   if (!desktop) return null;
   return (
     <div className="app-drag fixed inset-x-0 top-0 z-[60] flex h-8 items-center gap-3 border-b border-border bg-surface pl-3 pr-[150px] select-none">
+      <Logo variant="mark" className="h-4 w-4" alt="" />
       <span className="text-caption font-semibold text-fg-muted">Bíblia Verbo</span>
       {update && (
         <span className="app-no-drag ml-auto flex items-center gap-2 text-caption text-fg-muted">

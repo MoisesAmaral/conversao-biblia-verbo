@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { CaretLeft, CaretRight, ImageSquare, Square } from "@phosphor-icons/react";
-import logoMark from "../assets/logo-mark.png";
+import { LOGO } from "./Logo";
 
 export type ProjectionTheme = "dark" | "light" | "blue" | "sepia";
 export type ProgramMode = "content" | "black" | "logo";
@@ -261,12 +261,11 @@ export function Tela2({
         </div>
       ) : (
         <div className="flex flex-col items-center text-center" style={{ gap: "1.1cqw" }}>
+          {/* Igual ao app: logo da igreja (aqui, a marca) ou a marca horizontal, na versão do tema. */}
           {showLogo ? (
-            <img src={logoMark} alt="" style={{ width: "16cqw", height: "16cqw", objectFit: "contain" }} />
+            <img src={theme === "dark" ? LOGO.marcaEscuro : theme === "blue" ? LOGO.marcaBranco : LOGO.marca} alt="" style={{ width: "16cqw", height: "16cqw", objectFit: "contain" }} />
           ) : (
-            <p className="font-serif font-semibold" style={{ color: t.text, fontSize: "9cqw", lineHeight: 1, opacity: 0.9 }}>
-              Verbo
-            </p>
+            <img src={theme === "dark" ? LOGO.horizontalEscuro : theme === "blue" ? LOGO.horizontalBranco : LOGO.horizontal} alt="Bíblia Verbo" style={{ width: "34cqw", height: "auto" }} />
           )}
           {churchName && (
             <p className="font-sans font-bold" style={{ color: t.text, fontSize: "3.5cqw", letterSpacing: "0.04em", opacity: 0.9 }}>
@@ -274,9 +273,9 @@ export function Tela2({
             </p>
           )}
           <div style={{ width: "6cqw", height: 2, background: t.ref, opacity: 0.4, borderRadius: 2 }} />
-          <p className="font-serif" style={{ color: t.text, fontSize: "1.8cqw", opacity: 0.5 }}>
-            Bíblia Verbo
-          </p>
+          {showLogo && (
+            <img src={theme === "dark" ? LOGO.horizontalEscuro : theme === "blue" ? LOGO.horizontalBranco : LOGO.horizontal} alt="Bíblia Verbo" style={{ width: "9cqw", height: "auto", opacity: 0.6 }} />
+          )}
         </div>
       )}
     </div>

@@ -24,7 +24,8 @@ const DEV_URL = process.env.BV_DEV_URL?.replace(/\/$/, "");
 const ORIGIN = DEV_URL ?? "app://bundle";
 const LICENSE_API = process.env.BV_LICENSE_API ?? "https://app.bibliaverbo.com.br/api/license";
 const RENDERER_DIR = join(__dirname, "..", "renderer");
-const ICON = join(__dirname, "..", "resources", "icon.png");
+const ICON = join(__dirname, "..", "resources", "icon.ico");
+const SPLASH = join(__dirname, "..", "resources", "splash@2x.png");
 const PRELOAD = join(__dirname, "preload.js");
 
 protocol.registerSchemesAsPrivileged([
@@ -170,6 +171,38 @@ function bibleData(versionId: string): any | null {
   }
 }
 
+/* ─────────────────────────── Cópia local (perfil, departamentos…) ─────────────────────────── */
+
+// Em arquivo, não no localStorage: slides com imagem de fundo passariam do limite dele.
+const cacheDir = () => join(app.getPath("userData"), "offline-cache");
+const cacheFile = (key: string) => join(cacheDir(), `${key}.json`);
+const safeKey = (k: unknown): k is string => typeof k === "string" && /^[\w-]{1,64}$/.test(k);
+
+/* ───────────────────────── Imagens do Supabase Storage (logo da igreja) ───────────────────────── */
+
+// app://bundle/__asset?u=<url pública do Storage>: busca na rede e guarda; sem internet, serve a cópia.
+const assetDir = () => join(app.getPath("userData"), "assets");
+const STORAGE_URL = /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//;
+
+async function serveAsset(remote: string): Promise<Response> {
+  if (!STORAGE_URL.test(remote)) return new Response(null, { status: 404 });
+  const base = join(assetDir(), createHash("sha256").update(remote).digest("hex"));
+  try {
+    const res = await net.fetch(remote, { signal: AbortSignal.timeout(8_000) });
+    if (res.ok) {
+      const body = Buffer.from(await res.arrayBuffer());
+      const type = res.headers.get("content-type") ?? "application/octet-stream";
+      mkdirSync(assetDir(), { recursive: true });
+      writeFileSync(base, body);
+      writeFileSync(base + ".type", type);
+      return new Response(body, { headers: { "Content-Type": type } });
+    }
+  } catch {}
+  if (!existsSync(base)) return new Response(null, { status: 404 });
+  const type = existsSync(base + ".type") ? readFileSync(base + ".type", "utf8") : "application/octet-stream";
+  return new Response(readFileSync(base), { headers: { "Content-Type": type } });
+}
+
 /* ───────────────────────────────────── Janelas ───────────────────────────────────── */
 
 /** Tela 2: monitor que não é o principal, se houver. */
@@ -214,7 +247,30 @@ function guardNavigation(win: BrowserWindow) {
   });
 }
 
+/** Tela de abertura (docs/Bíblia Verbo - logo/desktop) enquanto o app carrega. */
+function createSplash(): BrowserWindow {
+  const splash = new BrowserWindow({
+    width: 640,
+    height: 400,
+    frame: false,
+    resizable: false,
+    movable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    backgroundColor: "#111318",
+    icon: ICON,
+    webPreferences: { sandbox: true },
+  });
+  splash.once("ready-to-show", () => splash.show());
+  const html = `<html><body style="margin:0;overflow:hidden;background:#111318"><img src="${pathToFileURL(SPLASH)}" style="width:100vw;height:100vh;object-fit:cover"></body></html>`;
+  void splash.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  return splash;
+}
+
 function createMainWindow() {
+  const splash = createSplash();
+  const shownAt = Date.now();
   mainWindow = new BrowserWindow({
     width: 1360,
     height: 860,
@@ -230,7 +286,13 @@ function createMainWindow() {
   });
   Menu.setApplicationMenu(null);
   guardNavigation(mainWindow);
-  mainWindow.once("ready-to-show", () => mainWindow?.show());
+  mainWindow.once("ready-to-show", () => {
+    // Splash fica pelo menos 1,2 s para não piscar.
+    setTimeout(() => {
+      mainWindow?.show();
+      if (!splash.isDestroyed()) splash.close();
+    }, Math.max(0, 1200 - (Date.now() - shownAt)));
+  });
   // Fechar a janela principal fecha a Tela 2 junto.
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -275,6 +337,30 @@ function registerIpc() {
     return true;
   });
 
+  ipcMain.on("bv:cache:get", (e, key: unknown) => {
+    try {
+      e.returnValue = safeKey(key) && existsSync(cacheFile(key)) ? readFileSync(cacheFile(key), "utf8") : null;
+    } catch {
+      e.returnValue = null;
+    }
+  });
+  ipcMain.on("bv:cache:set", (_e, key: unknown, json: unknown) => {
+    if (!safeKey(key)) return;
+    mkdirSync(cacheDir(), { recursive: true });
+    if (json === null) {
+      try { unlinkSync(cacheFile(key)); } catch {}
+      return;
+    }
+    if (typeof json !== "string") return;
+    writeFileSync(cacheFile(key) + ".tmp", json);
+    renameSync(cacheFile(key) + ".tmp", cacheFile(key));
+  });
+  ipcMain.on("bv:cache:clear", () => {
+    try {
+      for (const f of readdirSync(cacheDir())) unlinkSync(join(cacheDir(), f));
+    } catch {}
+  });
+
   ipcMain.on("bv:titlebar", (e, colors: { color?: unknown; symbolColor?: unknown }) => {
     const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
     const win = BrowserWindow.fromWebContents(e.sender);
@@ -310,7 +396,8 @@ app.on("second-instance", () => {
 app.whenReady().then(() => {
   // app://bundle/<caminho> → arquivo do build; rota sem arquivo → index.html (SPA).
   protocol.handle("app", (req) => {
-    const { pathname } = new URL(req.url);
+    const { pathname, searchParams } = new URL(req.url);
+    if (pathname === "/__asset") return serveAsset(searchParams.get("u") ?? "");
     let file = normalize(join(RENDERER_DIR, decodeURIComponent(pathname)));
     if (!file.startsWith(RENDERER_DIR + sep) || !existsSync(file) || statSync(file).isDirectory()) {
       file = join(RENDERER_DIR, "index.html");

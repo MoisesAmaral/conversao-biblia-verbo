@@ -7,7 +7,8 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import AppShell from "./components/AppShell";
 import SetupModal from "./components/SetupModal";
 import DesktopChrome from "./components/DesktopChrome";
-import { desktop, isDesktop } from "./lib/desktop";
+import { desktop, isDesktop, offlineAsset } from "./lib/desktop";
+import { supabase } from "./lib/supabase";
 import { downloadBibleVersion } from "./lib/offlineBible";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -44,6 +45,12 @@ function ShellApp() {
       if (local.length === 0) downloadBibleVersion(currentVersion, books, () => {}).catch(() => {});
     });
   }, [currentVersion?.id, books.length]);
+
+  // App Windows: guarda o logo da igreja enquanto há internet, para a Tela 2 offline.
+  useEffect(() => {
+    if (!desktop || !profile?.church_logo_path || !navigator.onLine) return;
+    void fetch(offlineAsset(supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl)).catch(() => {});
+  }, [profile?.church_logo_path]);
   // Administradores e vendedores usam painéis operacionais, não uma igreja.
   // Eles podem abrir Configurações depois, se desejarem personalizar o app.
   const needsSetup = profile !== null && !profile.church_name && !isAdmin && !isSeller;

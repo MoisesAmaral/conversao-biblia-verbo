@@ -1,4 +1,4 @@
-import logoMark from "../assets/logo-mark.png";
+import { Logo } from "./Logo";
 import { appUrl, email, navLinks, whatsappUrl } from "../data/site";
 
 export function Footer() {
@@ -7,8 +7,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
-            <img src={logoMark} alt="" className="h-8 w-8 object-contain" />
-            <span className="text-lg font-bold text-fg">Bíblia Verbo</span>
+            <Logo className="h-9 w-auto" />
           </div>
           <p className="mt-3 max-w-[320px] text-body">
             Projeção de Bíblia, Harpa Cristã e apresentações para igrejas. A <span className="font-serif italic text-accent">Palavra</span> apresentada com excelência.

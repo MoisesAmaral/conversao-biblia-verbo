@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { Logo } from "./Logo";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { IconButton } from "./ui";
@@ -12,12 +13,7 @@ interface Props {
 }
 
 function Wordmark({ onDark }: { onDark?: boolean }) {
-  return (
-    <div className={`flex items-baseline gap-1.5 font-serif font-semibold text-[26px] leading-none ${onDark ? "text-white" : "text-fg"}`}>
-      Verbo
-      <span className={`font-sans font-bold text-[11px] tracking-[0.1em] uppercase ${onDark ? "text-white/70" : "text-brand"}`}>Bíblia</span>
-    </div>
-  );
+  return <Logo tone={onDark ? "white" : "auto"} className="h-9 w-auto" />;
 }
 
 export function AuthLayout({ title, subtitle, children, footer, icon }: Props) {

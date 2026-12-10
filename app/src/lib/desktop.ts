@@ -69,6 +69,12 @@ export interface DesktopBridge {
     data(versionId: string): Promise<LocalVersionData | null>;
     remove(versionId: string): Promise<boolean>;
   };
+  /** Cópia local em arquivos no computador (sem o limite de ~10 MB do localStorage). */
+  cache: {
+    get(key: string): string | null;
+    set(key: string, json: string | null): void;
+    clear(): void;
+  };
   /** Cores dos botões nativos (minimizar/maximizar/fechar) para combinar com o tema. */
   setTitleBar(colors: { color: string; symbolColor: string }): void;
   onUpdate(cb: (info: UpdateInfo) => void): () => void;
@@ -110,29 +116,32 @@ export function licenseErrorMessage(r: Extract<LicenseResult, { ok: false }>): s
   }
 }
 
-/* ── Cópia local (localStorage do Electron, que fica no computador) ───────── */
-
-const CACHE_PREFIX = "bv-offline:";
+/* ── Cópia local (arquivos em userData/offline-cache, no computador) ───────── */
 
 export function cacheSet(key: string, value: unknown): void {
-  if (!isDesktop) return;
-  try {
-    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value));
-  } catch {}
+  desktop?.cache.set(key, JSON.stringify(value));
 }
 
 export function cacheGet<T>(key: string): T | null {
-  if (!isDesktop) return null;
+  const raw = desktop?.cache.get(key);
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(CACHE_PREFIX + key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    return JSON.parse(raw) as T;
   } catch {
     return null;
   }
 }
 
 export function cacheClear(): void {
-  Object.keys(localStorage)
-    .filter((k) => k.startsWith(CACHE_PREFIX))
-    .forEach((k) => localStorage.removeItem(k));
+  desktop?.cache.clear();
+}
+
+/**
+ * Imagem do Supabase Storage (logo da igreja) que precisa abrir sem internet:
+ * no app Windows passa pelo cache do Electron (app://bundle/__asset), que guarda
+ * a última cópia. No navegador, a URL volta igual.
+ */
+export function offlineAsset(url: string): string {
+  if (!url || !isDesktop || window.location.protocol !== "app:") return url;
+  return `/__asset?u=${encodeURIComponent(url)}`;
 }

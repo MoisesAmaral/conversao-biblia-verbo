@@ -1,6 +1,6 @@
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 import { comparison } from "../data/site";
-import logoMark from "../assets/logo-mark.png";
+import { Logo } from "./Logo";
 import { Reveal, SectionTitle } from "./ui";
 
 const cols = "grid grid-cols-[1fr_96px_110px] items-center sm:grid-cols-[1fr_170px_170px]";
@@ -19,7 +19,7 @@ export function Comparison() {
             <span />
             <span className="text-center text-body-sm font-semibold text-fg-subtle">PowerPoint ou Bíblia online</span>
             <span className="flex items-center justify-center gap-2 text-label text-brand">
-              <img src={logoMark} alt="" className="h-6 w-6" />
+              <Logo variant="mark" className="h-6 w-6" alt="" />
               <span className="hidden sm:inline">Bíblia Verbo</span>
             </span>
           </div>

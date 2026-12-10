@@ -18,6 +18,11 @@ contextBridge.exposeInMainWorld("bibliaDesktop", {
     data: (versionId: string) => ipcRenderer.invoke("bv:bible:data", versionId),
     remove: (versionId: string) => ipcRenderer.invoke("bv:bible:remove", versionId),
   },
+  cache: {
+    get: (key: string): string | null => ipcRenderer.sendSync("bv:cache:get", key),
+    set: (key: string, json: string | null) => ipcRenderer.send("bv:cache:set", key, json),
+    clear: () => ipcRenderer.send("bv:cache:clear"),
+  },
   setTitleBar: (colors: { color: string; symbolColor: string }) => ipcRenderer.send("bv:titlebar", colors),
   onUpdate: (cb: (info: { status: "available" | "downloaded"; version: string }) => void) => {
     const handler = (_e: unknown, i: { status: "available" | "downloaded"; version: string }) => cb(i);
