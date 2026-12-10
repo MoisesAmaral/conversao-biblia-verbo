@@ -45,4 +45,5 @@ export type PresentationCommand =
   | { type: "clear" }
   | { type: "black" }
   | { type: "next" }
-  | { type: "prev" };
+  | { type: "prev" }
+  | { type: "close" };

@@ -1,0 +1,141 @@
+/* Bíblia Verbo — tokens de design (gerado de tokens.json por gerar-tokens.py; não edite à mão).
+   Cores em canais RGB para o Tailwind aplicar opacidade: rgb(var(--brand) / 0.5).
+   Tema claro em :root; tema escuro em .dark (no <html>). "Seguir o sistema" = o app
+   aplica/remove .dark conforme prefers-color-scheme. */
+
+:root {
+  color-scheme: light;
+  --bg: 246 245 242;
+  --surface: 255 255 255;
+  --surface-raised: 255 255 255;
+  --surface-overlay: 255 255 255;
+  --surface-sunken: 237 235 230;
+  --surface-hover: 239 237 232;
+  --surface-selected: 232 234 251;
+  --surface-disabled: 236 234 229;
+  --field: 255 255 255;
+  --scrim: rgba(22, 23, 29, 0.48);
+  --border: 220 217 210;
+  --border-strong: 125 122 115;
+  --focus-ring: 59 71 196;
+  --text: 22 23 29;
+  --text-muted: 71 73 85;
+  --text-subtle: 98 100 111;
+  --text-disabled: 163 163 158;
+  --brand: 59 71 196;
+  --brand-hover: 47 58 168;
+  --brand-pressed: 37 46 138;
+  --brand-contrast: 255 255 255;
+  --brand-soft: 232 234 251;
+  --accent: 138 90 11;
+  --accent-soft: 251 239 210;
+  --live: 200 32 43;
+  --live-solid: 200 32 43;
+  --live-hover: 169 27 37;
+  --live-soft: 252 232 233;
+  --preview: 10 111 128;
+  --preview-solid: 10 111 128;
+  --preview-soft: 225 244 246;
+  --on-solid: 255 255 255;
+  --success: 23 118 58;
+  --success-solid: 23 118 58;
+  --success-soft: 227 244 232;
+  --warning: 166 75 5;
+  --warning-solid: 180 83 9;
+  --warning-contrast: 255 255 255;
+  --warning-soft: 253 240 223;
+  --danger: 180 35 48;
+  --danger-solid: 180 35 48;
+  --danger-soft: 251 233 234;
+  --info: 31 95 174;
+  --info-soft: 228 238 250;
+  --neutral-soft: 231 229 223;
+  --proj-escuro-bg: 0 0 0;
+  --proj-escuro-text: 245 243 238;
+  --proj-escuro-ref: 201 179 126;
+  --proj-claro-bg: 250 250 247;
+  --proj-claro-text: 20 20 20;
+  --proj-claro-ref: 122 95 34;
+  --proj-azul-bg: 11 31 77;
+  --proj-azul-text: 242 245 255;
+  --proj-azul-ref: 159 195 255;
+  --proj-sepia-bg: 241 228 200;
+  --proj-sepia-text: 58 42 23;
+  --proj-sepia-ref: 122 78 30;
+  --shadow-sm: 0 1px 2px rgba(22, 23, 29, 0.06), 0 1px 1px rgba(22, 23, 29, 0.04);
+  --shadow-md: 0 4px 12px rgba(22, 23, 29, 0.08), 0 1px 3px rgba(22, 23, 29, 0.06);
+  --shadow-lg: 0 16px 40px rgba(22, 23, 29, 0.14), 0 4px 12px rgba(22, 23, 29, 0.08);
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Literata", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: 17 19 24;
+  --surface: 26 29 36;
+  --surface-raised: 36 40 50;
+  --surface-overlay: 47 52 64;
+  --surface-sunken: 13 15 19;
+  --surface-hover: 42 46 57;
+  --surface-selected: 38 43 82;
+  --surface-disabled: 35 38 46;
+  --field: 20 22 28;
+  --scrim: rgba(5, 6, 8, 0.66);
+  --border: 58 63 76;
+  --border-strong: 126 132 150;
+  --focus-ring: 169 177 255;
+  --text: 243 244 247;
+  --text-muted: 190 194 206;
+  --text-subtle: 156 161 176;
+  --text-disabled: 92 97 112;
+  --brand: 142 152 255;
+  --brand-hover: 166 174 255;
+  --brand-pressed: 188 194 255;
+  --brand-contrast: 15 18 48;
+  --brand-soft: 38 43 82;
+  --accent: 232 188 98;
+  --accent-soft: 58 48 25;
+  --live: 255 93 99;
+  --live-solid: 212 47 55;
+  --live-hover: 184 36 44;
+  --live-soft: 58 26 30;
+  --preview: 60 198 216;
+  --preview-solid: 11 116 132;
+  --preview-soft: 15 50 56;
+  --on-solid: 255 255 255;
+  --success: 74 212 131;
+  --success-solid: 24 128 63;
+  --success-soft: 18 51 33;
+  --warning: 246 174 58;
+  --warning-solid: 246 174 58;
+  --warning-contrast: 30 20 4;
+  --warning-soft: 58 42 14;
+  --danger: 255 112 118;
+  --danger-solid: 196 45 54;
+  --danger-soft: 58 28 32;
+  --info: 116 182 255;
+  --info-soft: 20 40 74;
+  --neutral-soft: 52 57 71;
+  --proj-escuro-bg: 0 0 0;
+  --proj-escuro-text: 245 243 238;
+  --proj-escuro-ref: 201 179 126;
+  --proj-claro-bg: 250 250 247;
+  --proj-claro-text: 20 20 20;
+  --proj-claro-ref: 122 95 34;
+  --proj-azul-bg: 11 31 77;
+  --proj-azul-text: 242 245 255;
+  --proj-azul-ref: 159 195 255;
+  --proj-sepia-bg: 241 228 200;
+  --proj-sepia-text: 58 42 23;
+  --proj-sepia-ref: 122 78 30;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* Foco visível padrão: 2px de folga + 2px de anel. */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(var(--bg)), 0 0 0 4px rgb(var(--focus-ring));
+}

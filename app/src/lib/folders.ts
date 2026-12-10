@@ -3,8 +3,8 @@ import { Folder, FolderPresentation, Slide } from "../types";
 
 export type { Folder, FolderPresentation };
 
-const FOLDER_LIMIT_MSG = "Limite de 10 departamentos atingido.";
-const PRESENTATION_LIMIT_MSG = "Limite de 20 apresentações neste departamento atingido.";
+const FOLDER_LIMIT_MSG = "Você chegou ao limite de departamentos do seu plano.";
+const PRESENTATION_LIMIT_MSG = "Este departamento chegou ao limite de apresentações do seu plano.";
 
 function friendlyError(error: { message: string }, limitMsg: string, fallback: string): Error {
   if (error.message.includes("folder_limit_reached") || error.message.includes("presentation_limit_reached")) {

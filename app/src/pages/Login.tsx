@@ -1,8 +1,9 @@
 import { useState, FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeSlash } from "@phosphor-icons/react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth, SessionBlock } from "../context/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
+import { Button, Field, IconButton, Notice, TextInput } from "../components/ui";
 
 export default function Login() {
   const { signIn } = useAuth();
@@ -39,89 +40,75 @@ export default function Login() {
   return (
     <AuthLayout
       title="Entrar"
-      subtitle="Acesse sua conta para continuar"
+      subtitle="Acesse sua conta para continuar."
       footer={
-        <p className="text-center text-dark-text-muted text-xs">
+        <p className="m-0 text-center text-body-sm text-fg-muted">
           Ainda não é assinante?{" "}
-          <a
-            href="https://bibliaverbo.com.br"
-            className="text-primary-light hover:brightness-110 underline"
-          >
+          <a href="https://bibliaverbo.com.br" className="font-semibold text-brand hover:underline">
             Conheça a Bíblia Verbo
           </a>
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div>
-          <label className="block text-dark-text-muted text-xs font-mono font-medium uppercase tracking-wider mb-2">
-            E-mail
-          </label>
-          <input
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field label="E-mail">
+          <TextInput
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="voce@igreja.com"
-            className="w-full bg-dark-surface border border-dark-border2 rounded-xl px-4 py-3 text-dark-text-primary text-sm outline-none focus:border-primary transition-colors placeholder-dark-text-muted"
             autoComplete="email"
             autoFocus
+            className="h-control-lg"
           />
-        </div>
+        </Field>
 
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="block text-dark-text-muted text-xs font-mono font-medium uppercase tracking-wider">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <label htmlFor="login-password" className="text-body-sm font-semibold text-fg">
               Senha
             </label>
-            <Link to="/forgot-password" className="text-primary-light text-xs hover:brightness-110">
+            <Link to="/forgot-password" className="text-body-sm font-semibold text-brand hover:underline">
               Esqueci minha senha
             </Link>
           </div>
           <div className="relative">
-            <input
+            <TextInput
+              id="login-password"
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full bg-dark-surface border border-dark-border2 rounded-xl px-4 py-3 pr-11 text-dark-text-primary text-sm outline-none focus:border-primary transition-colors placeholder-dark-text-muted"
               autoComplete="current-password"
+              className="h-control-lg pr-12"
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-dark-text-muted hover:text-dark-text-primary transition"
+            <IconButton
+              icon={showPassword ? EyeOff : Eye}
+              label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+              size="sm"
               tabIndex={-1}
-            >
-              {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
-            </button>
+              className="absolute right-2 top-1/2 -translate-y-1/2"
+              onClick={() => setShowPassword((v) => !v)}
+            />
           </div>
         </div>
 
         {sessionBlock && (
-          <div className="px-4 py-3 bg-warning/10 border border-warning/30 rounded-xl text-center">
-            <p className="text-warning text-sm font-semibold mb-1">Esta conta já está em uso em outro dispositivo.</p>
-            <p className="text-dark-text-muted text-xs">
+          <Notice tone="warning">
+            <strong className="block">Esta conta já está em uso em outro dispositivo.</strong>
+            <span className="block mt-1">
               {sessionBlock.deviceLabel ?? "Outro dispositivo"}
               {sessionBlock.claimedAt && ` · desde ${new Date(sessionBlock.claimedAt).toLocaleString("pt-BR")}`}
-            </p>
-            <p className="text-dark-text-muted text-xs mt-2">Saia da conta no outro dispositivo para entrar aqui.</p>
-          </div>
+            </span>
+            <span className="block mt-1">Saia da conta no outro dispositivo para entrar aqui.</span>
+          </Notice>
         )}
 
-        {error && (
-          <div className="px-4 py-3 bg-danger/10 border border-danger/30 rounded-xl">
-            <p className="text-danger text-sm text-center">{error}</p>
-          </div>
-        )}
+        {error && <Notice tone="danger">{error}</Notice>}
 
-        <button
-          type="submit"
-          disabled={!email || !password || loading}
-          className="w-full py-3.5 rounded-full font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "linear-gradient(135deg, #b23a45, #7a1622)" }}
-        >
-          {loading ? "Entrando..." : "Entrar"}
-        </button>
+        <Button type="submit" size="lg" block loading={loading} disabled={!email || !password || loading}>
+          {loading ? "Entrando…" : "Entrar"}
+        </Button>
       </form>
     </AuthLayout>
   );

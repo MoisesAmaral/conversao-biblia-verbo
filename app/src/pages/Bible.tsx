@@ -1,26 +1,17 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, MagnifyingGlass, CaretDown } from "@phosphor-icons/react";
-import { useTheme } from "../context/ThemeContext";
+import { ArrowLeft, Search, TextSearch } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { BibleBook } from "../lib/bible";
+import { Button, IconButton, Input, Page, PageHeader, Spinner } from "../components/ui";
+
+const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export default function Bible() {
-  const { theme } = useTheme();
   const navigate = useNavigate();
-  const { versions, books, currentVersion, setVersion, loading } = useApp();
-
+  const { books, currentVersion, loading } = useApp();
   const [query, setQuery] = useState("");
-  const [selectedBook, setSelectedBook] = useState<BibleBook | null>(null);
-
-  const textClass = theme === "dark" ? "text-dark-text-primary" : "text-light-text-primary";
-  const mutedClass = theme === "dark" ? "text-dark-text-muted" : "text-light-text-muted";
-  const cardClass = theme === "dark" ? "bg-dark-card border-dark-border hover:border-primary/50" : "bg-light-card border-light-border hover:border-primary/50 shadow-sm";
-  const headerClass = theme === "dark" ? "border-dark-border" : "border-light-border";
-  const inputClass = theme === "dark" ? "bg-dark-surface border-dark-border2 placeholder-dark-text-muted" : "bg-light-surface border-light-border2 placeholder-light-text-muted";
-  const chipClass = theme === "dark" ? "bg-dark-card2 hover:bg-dark-border" : "bg-light-card2 hover:bg-light-border";
-
-  const normalize = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const [book, setBook] = useState<BibleBook | null>(null);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return books;
@@ -28,105 +19,70 @@ export default function Bible() {
     return books.filter((b) => normalize(b.name).includes(q) || normalize(b.abbreviation).includes(q));
   }, [query, books]);
 
-  const oldTestament = filtered.filter((b) => b.testament === "OT");
-  const newTestament = filtered.filter((b) => b.testament === "NT");
-
-  const renderBookGrid = (list: BibleBook[], title: string) => {
-    if (list.length === 0) return null;
-    return (
-      <div className="mb-9">
-        <h3 className={`text-[11px] font-bold uppercase tracking-widest mb-3 ${mutedClass}`}>{title} · {list.length}</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {list.map((book) => (
-            <button key={book.order_num} onClick={() => setSelectedBook(book)} className={`rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md ${cardClass}`}>
-              <p className={`font-bold text-sm mb-1 ${textClass}`}>{book.name}</p>
-              <p className={`text-xs ${mutedClass}`}>{book.chapters_count} capítulo{book.chapters_count !== 1 ? "s" : ""}</p>
+  const grid = (list: BibleBook[], title: string) =>
+    list.length > 0 && (
+      <section className="mb-9">
+        <h2 className="m-0 mb-3 overline">
+          {title} · {list.length}
+        </h2>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3">
+          {list.map((b) => (
+            <button
+              key={b.order_num}
+              type="button"
+              onClick={() => setBook(b)}
+              className="flex flex-col gap-0.5 p-4 rounded-lg bg-surface-raised border border-border shadow-sm text-left hover:border-border-strong"
+            >
+              <span className="font-serif font-medium text-[17px] leading-6 text-fg">{b.name}</span>
+              <span className="text-caption text-fg-muted">
+                {b.chapters_count} {b.chapters_count === 1 ? "capítulo" : "capítulos"}
+              </span>
             </button>
           ))}
         </div>
-      </div>
+      </section>
     );
-  };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
-      <div className={`border-b ${headerClass} px-8 py-5 shrink-0`}>
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <div className="flex items-center gap-3">
-            {selectedBook && (
-              <button onClick={() => setSelectedBook(null)} className={`w-9 h-9 rounded-lg grid place-items-center transition ${chipClass}`} title="Voltar aos livros">
-                <ArrowLeft size={16} />
-              </button>
-            )}
-            <div>
-              <h1 className="text-xl font-bold">{selectedBook ? selectedBook.name : "Bíblia"}</h1>
-              <p className={`text-xs ${mutedClass}`}>
-                {selectedBook ? "Escolha o capítulo" : currentVersion ? `Versão atual: ${currentVersion.name}` : "Escolha o livro para ler"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {versions.length > 1 && (
-              <div className={`relative rounded-lg text-sm font-medium ${chipClass}`}>
-                <select
-                  value={currentVersion?.id ?? ""}
-                  onChange={(e) => {
-                    const v = versions.find((v) => v.id === e.target.value);
-                    if (v) setVersion(v);
-                  }}
-                  className="appearance-none bg-transparent pl-3 pr-8 py-2 outline-none cursor-pointer"
-                >
-                  {versions.map((v) => (
-                    <option key={v.id} value={v.id}>{v.abbreviation}</option>
-                  ))}
-                </select>
-                <CaretDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-60" />
-              </div>
-            )}
-            <button onClick={() => navigate("/search")} className={`px-3.5 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 ${chipClass}`}>
-              <MagnifyingGlass size={15} />
-              Buscar
+    <Page>
+      <PageHeader
+        back={book && <IconButton icon={ArrowLeft} label="Voltar aos livros" variant="secondary" onClick={() => setBook(null)} className="self-center" />}
+        eyebrow={book ? (book.testament === "NT" ? "Novo Testamento" : "Antigo Testamento") : currentVersion?.name}
+        title={book ? <span className="font-serif font-medium">{book.name}</span> : "Bíblia"}
+        subtitle={book ? "Escolha o capítulo" : "Escolha o livro para ler e apresentar"}
+        actions={
+          <Button variant="secondary" icon={TextSearch} onClick={() => navigate("/search")}>
+            Buscar por palavra
+          </Button>
+        }
+      />
+
+      {!book && (
+        <Input className="mb-7 max-w-[420px]" icon={Search} aria-label="Filtrar livros" placeholder="Filtrar livros (ex.: João, Gn, Salmos)" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+      )}
+
+      {loading ? (
+        <Spinner label="Carregando livros…" />
+      ) : book ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2.5">
+          {Array.from({ length: book.chapters_count }, (_, i) => i + 1).map((ch) => (
+            <button
+              key={ch}
+              type="button"
+              onClick={() => navigate(`/chapter/${book.order_num}/${ch}`)}
+              className="aspect-square rounded-md bg-surface-raised border border-border font-mono text-title-sm text-fg hover:bg-brand hover:text-brand-contrast hover:border-brand"
+            >
+              {ch}
             </button>
-          </div>
+          ))}
         </div>
-
-        {!selectedBook && (
-          <div className={`flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 ${inputClass}`}>
-            <MagnifyingGlass size={15} className={mutedClass} />
-            <input
-              type="text"
-              placeholder="Filtrar livros (ex: João, Gn, Salmos...)"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="flex-1 bg-transparent outline-none text-sm"
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto px-8 py-7">
-        {loading ? (
-          <p className={mutedClass}>Carregando livros...</p>
-        ) : selectedBook ? (
-          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-3">
-            {Array.from({ length: selectedBook.chapters_count }, (_, i) => i + 1).map((ch) => (
-              <button
-                key={ch}
-                onClick={() => navigate(`/chapter/${selectedBook.order_num}/${ch}`)}
-                className={`aspect-square rounded-xl border flex items-center justify-center text-base font-bold transition-all hover:scale-105 hover:bg-primary hover:text-white hover:border-transparent ${cardClass}`}
-              >
-                {ch}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <>
-            {renderBookGrid(oldTestament, "Antigo Testamento")}
-            {renderBookGrid(newTestament, "Novo Testamento")}
-            {filtered.length === 0 && <p className={`text-center py-12 ${mutedClass}`}>Nenhum livro encontrado para "{query}"</p>}
-          </>
-        )}
-      </div>
-    </div>
+      ) : (
+        <>
+          {grid(filtered.filter((b) => b.testament === "OT"), "Antigo Testamento")}
+          {grid(filtered.filter((b) => b.testament === "NT"), "Novo Testamento")}
+          {filtered.length === 0 && <p className="text-center py-12 text-fg-muted">Nenhum livro encontrado para “{query}”.</p>}
+        </>
+      )}
+    </Page>
   );
 }

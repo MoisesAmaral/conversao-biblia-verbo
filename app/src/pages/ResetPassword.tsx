@@ -1,6 +1,7 @@
 import { useEffect, useState, FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle, Warning } from "@phosphor-icons/react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
+import { Button, Field, IconTile, Notice, TextInput } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
 import { supabase } from "../lib/supabase";
@@ -70,85 +71,56 @@ export default function ResetPassword() {
 
   if (!validLink) {
     return (
-      <AuthLayout title="Link inválido ou expirado" subtitle="Peça um novo link de redefinição">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-14 h-14 rounded-full bg-danger/15 grid place-items-center text-danger">
-            <Warning size={28} weight="fill" />
-          </div>
-          <p className="text-dark-text-muted text-sm max-w-xs">
-            Esse link já foi usado ou expirou. Solicite um novo na tela de "esqueci minha senha".
-          </p>
-          <Link
-            to="/forgot-password"
-            className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-white"
-            style={{ background: "linear-gradient(135deg, #b23a45, #7a1622)" }}
-          >
-            Pedir novo link
-          </Link>
-        </div>
+      <AuthLayout title="Link inválido ou expirado" subtitle="Peça um novo link de redefinição." icon={<IconTile icon={TriangleAlert} tone="danger" />}>
+        <p className="m-0 mb-8 text-body text-fg-muted">Esse link já foi usado ou expirou. Solicite um novo na tela "Esqueci minha senha".</p>
+        <Link
+          to="/forgot-password"
+          className="inline-flex items-center justify-center w-full h-control-lg rounded-md bg-brand text-brand-contrast text-label hover:bg-brand-hover transition-colors"
+        >
+          Pedir novo link
+        </Link>
       </AuthLayout>
     );
   }
 
   if (done) {
     return (
-      <AuthLayout title="Senha redefinida" subtitle="Redirecionando...">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-14 h-14 rounded-full bg-success/15 grid place-items-center text-success">
-            <CheckCircle size={28} weight="fill" />
-          </div>
-          <p className="text-dark-text-muted text-sm">Sua senha foi atualizada com sucesso.</p>
-        </div>
+      <AuthLayout title="Senha redefinida" subtitle="Redirecionando…" icon={<IconTile icon={CircleCheck} tone="success" />}>
+        <p className="m-0 text-body text-fg-muted">Sua senha foi atualizada com sucesso.</p>
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Defina sua nova senha" subtitle="Escolha uma senha forte para sua conta">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div>
-          <label className="block text-dark-text-muted text-xs font-mono font-medium uppercase tracking-wider mb-2">
-            Nova senha
-          </label>
-          <input
+    <AuthLayout title="Defina sua nova senha" subtitle="Escolha uma senha forte para sua conta.">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field label="Nova senha" hint="Pelo menos 6 caracteres.">
+          <TextInput
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full bg-dark-surface border border-dark-border2 rounded-xl px-4 py-3 text-dark-text-primary text-sm outline-none focus:border-primary transition-colors placeholder-dark-text-muted"
             autoComplete="new-password"
             autoFocus
+            className="h-control-lg"
           />
-        </div>
-
-        <div>
-          <label className="block text-dark-text-muted text-xs font-mono font-medium uppercase tracking-wider mb-2">
-            Confirmar nova senha
-          </label>
-          <input
+        </Field>
+        <Field label="Confirmar nova senha">
+          <TextInput
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full bg-dark-surface border border-dark-border2 rounded-xl px-4 py-3 text-dark-text-primary text-sm outline-none focus:border-primary transition-colors placeholder-dark-text-muted"
             autoComplete="new-password"
+            className="h-control-lg"
           />
-        </div>
+        </Field>
 
-        {error && (
-          <div className="px-4 py-3 bg-danger/10 border border-danger/30 rounded-xl">
-            <p className="text-danger text-sm text-center">{error}</p>
-          </div>
-        )}
+        {error && <Notice tone="danger">{error}</Notice>}
 
-        <button
-          type="submit"
-          disabled={!password || !confirmPassword || loading}
-          className="w-full py-3.5 rounded-full font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "linear-gradient(135deg, #b23a45, #7a1622)" }}
-        >
-          {loading ? "Salvando..." : "Salvar nova senha"}
-        </button>
+        <Button type="submit" size="lg" block loading={loading} disabled={!password || !confirmPassword || loading}>
+          {loading ? "Salvando…" : "Salvar nova senha"}
+        </Button>
       </form>
     </AuthLayout>
   );

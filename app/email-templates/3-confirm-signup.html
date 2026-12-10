@@ -1,0 +1,102 @@
+<!-- Supabase (projeto 123devs) → Authentication → Email Templates → Confirm sign up -->
+<!-- Assunto (vale para os dois produtos): Confirme seu e-mail -->
+{{ $biblia := false }}
+{{ if and .Data .Data.app (eq .Data.app "biblia") }}{{ $biblia = true }}{{ end }}
+{{ if ge (len .RedirectTo) 30 }}{{ if eq (slice .RedirectTo 0 30) "https://app.bibliaverbo.com.br" }}{{ $biblia = true }}{{ end }}{{ end }}
+{{ if ge (len .RedirectTo) 20 }}{{ if eq (slice .RedirectTo 0 20) "http://localhost:517" }}{{ $biblia = true }}{{ end }}{{ end }}
+{{ if $biblia }}
+<!-- ═════════════ BÍBLIA VERBO ═════════════ -->
+<div style="margin:0;padding:40px 16px;background-color:#f6f7fb;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;border-collapse:collapse;">
+    <tr>
+      <td style="padding:0 0 24px;text-align:center;">
+        <span style="font-family:Georgia,'Times New Roman',serif;font-size:28px;font-weight:bold;color:#14161c;">Verbo</span>
+        <span style="font-size:11px;font-weight:bold;letter-spacing:0.12em;text-transform:uppercase;color:#3b47c4;">&nbsp;Bíblia</span>
+      </td>
+    </tr>
+    <tr>
+      <td style="background-color:#ffffff;border:1px solid #e3e5ec;border-radius:16px;padding:40px 32px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+          <tr>
+            <td align="center" style="padding:0 0 20px;">
+              <div style="width:48px;height:48px;line-height:48px;border-radius:12px;background-color:#e8eaff;color:#3b47c4;font-size:22px;text-align:center;">&#9993;</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 0 8px;text-align:center;font-size:11px;font-weight:bold;letter-spacing:0.1em;text-transform:uppercase;color:#6b7080;">Confirmação</td>
+          </tr>
+          <tr>
+            <td style="padding:0 0 12px;text-align:center;font-size:24px;line-height:32px;font-weight:bold;color:#14161c;">Confirme seu e-mail</td>
+          </tr>
+          <tr>
+            <td style="padding:0 0 28px;text-align:center;font-size:15px;line-height:24px;color:#4a4f5c;">Falta só um passo: confirme que <b>{{ .Email }}</b> é seu para ativar sua conta na Bíblia Verbo.</td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:0 0 28px;">
+              <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#3b47c4;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:14px 32px;border-radius:8px;">Confirmar e-mail</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 16px;background-color:#fbf6e9;border-radius:10px;text-align:center;">
+              <div style="font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:24px;color:#3a2a17;">“Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho.”</div>
+              <div style="padding-top:8px;font-size:11px;font-weight:bold;letter-spacing:0.12em;text-transform:uppercase;color:#7a5f22;">Salmos 119:105</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 0 0;text-align:center;font-size:13px;line-height:20px;color:#6b7080;">Se você não criou esta conta, ignore este e-mail.</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:20px 8px 0;text-align:center;font-size:12px;line-height:18px;color:#8a8f9c;">
+        O botão não funciona? Copie e cole este endereço no navegador:<br>
+        <a href="{{ .ConfirmationURL }}" style="color:#3b47c4;word-break:break-all;">{{ .ConfirmationURL }}</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 0 0;text-align:center;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8a8f9c;">
+        Bíblia Verbo · feito pela <b style="color:#ff8a3d;">123devs</b>
+      </td>
+    </tr>
+  </table>
+</div>
+{{ else }}
+<!-- ═════════════ 123DEVS ═════════════ -->
+<div style="margin:0;padding:40px 16px;background-color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;border-collapse:collapse;">
+    <tr>
+      <td style="padding:0 0 24px;text-align:center;font-size:22px;font-weight:bold;letter-spacing:-0.01em;color:#18181b;"><span style="color:#C8102E;">123</span>DEVS</td>
+    </tr>
+    <tr>
+      <td style="background-color:#ffffff;border:1px solid #e4e4e7;border-top:4px solid #C8102E;border-radius:12px;padding:36px 32px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+          <tr>
+            <td style="padding:0 0 12px;font-size:22px;line-height:30px;font-weight:bold;color:#18181b;">Confirme seu e-mail</td>
+          </tr>
+          <tr>
+            <td style="padding:0 0 24px;font-size:15px;line-height:24px;color:#52525b;">Confirme que <b>{{ .Email }}</b> é seu para ativar sua conta na 123DEVS.</td>
+          </tr>
+          <tr>
+            <td style="padding:0 0 24px;">
+              <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#C8102E;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 26px;border-radius:8px;">Confirmar e-mail</a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 0 0;border-top:1px solid #e4e4e7;font-size:13px;line-height:20px;color:#71717a;">Se você não criou esta conta, ignore este e-mail.</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:20px 8px 0;text-align:center;font-size:12px;line-height:18px;color:#a1a1aa;">
+        O botão não funciona? Copie e cole este endereço no navegador:<br>
+        <a href="{{ .ConfirmationURL }}" style="color:#C8102E;word-break:break-all;">{{ .ConfirmationURL }}</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 0 0;text-align:center;font-size:12px;color:#a1a1aa;">© 123DEVS · 123devs.com.br</td>
+    </tr>
+  </table>
+</div>
+{{ end }}

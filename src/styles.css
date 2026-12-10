@@ -1,3 +1,5 @@
+@import "./styles/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,38 +12,26 @@
   body {
     margin: 0;
     min-width: 320px;
-    background: #f7f6f2;
-    color: #3f4552;
-    font-family:
-      Archivo,
-      system-ui,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      sans-serif;
+    background: rgb(var(--bg));
+    color: rgb(var(--text));
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
 
-  * {
-    box-sizing: border-box;
+  /* Seções escuras: o texto herda a cor do tema escuro. */
+  .dark {
+    color: rgb(var(--text));
   }
 
   ::selection {
-    background: rgba(122, 22, 34, 0.3);
+    background: rgb(var(--brand) / 0.25);
   }
 
-  button,
   a,
+  button,
   summary {
     -webkit-tap-highlight-color: transparent;
   }
 }
 
-@layer components {
-  /* Números dos passos com contorno, como no design de referência */
-  .num-stroke {
-    color: #f6e2e4;
-    -webkit-text-stroke: 1px #b23a45;
-  }
-}

@@ -1,82 +1,135 @@
-import { CheckCircle, LockKeyOpen, SealCheck, ShieldCheck, Star } from "@phosphor-icons/react";
-import { checkoutUrl, offer } from "../data/site";
+import { useState } from "react";
+import { CaretDown, Check, CheckCircle, Minus, SealCheck, Star } from "@phosphor-icons/react";
+import { planMatrix, plans, whatsappUrl } from "../data/site";
+import { Reveal, SectionTitle } from "./ui";
+
+const perDay = (price: string) =>
+  (parseFloat(price.replace(",", ".")) / 30).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function Cell({ v }: { v: string | boolean }) {
+  if (v === true) return <Check className="mx-auto h-5 w-5 text-success" weight="bold" aria-label="Incluso" />;
+  if (v === false) return <Minus className="mx-auto h-5 w-5 text-fg-disabled" aria-label="Não incluso" />;
+  return <span className="font-semibold text-fg">{v}</span>;
+}
 
 export function Pricing() {
+  const [compare, setCompare] = useState(false);
+
   return (
-    <section id="planos" className="relative overflow-hidden bg-navy px-5 py-16 md:py-24 lg:px-10">
-      <div
-        aria-hidden
-        className="absolute inset-0 [background:radial-gradient(800px_500px_at_50%_-10%,rgba(201,154,63,.16),transparent_60%),radial-gradient(700px_500px_at_90%_110%,rgba(200,16,46,.2),transparent_55%)]"
-      />
-      <div className="relative mx-auto max-w-[900px]">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-gold">
-            <span className="inline-block h-[7px] w-[7px] rounded-full bg-gold" />
-            Investimento
-          </p>
-          <h2 className="mt-4 text-3xl font-extrabold leading-[1.08] tracking-tight text-white md:text-[40px]">
-            Uma licença completa. Um único valor.
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-[#b9c0d0] md:text-[17px]">
-            Sem planos confusos, sem mensalidade escondida. Você paga uma vez e
-            sua igreja recebe a ferramenta completa, com ativação imediata.
-          </p>
+    <section id="planos" className="scroll-mt-16 bg-surface px-5 py-20 md:py-28 lg:px-8">
+      <div className="mx-auto max-w-[1160px]">
+        <SectionTitle
+          eyebrow="Planos"
+          title="Menos que um cafezinho por dia."
+          sub="Assinatura mensal, sem fidelidade e sem taxa de instalação. Comece em qualquer plano e mude quando a igreja crescer."
+        />
+
+        <div className="mt-14 grid gap-5 lg:grid-cols-3 lg:items-stretch">
+          {plans.map((plan, i) => {
+            const href = plan.checkoutUrl || whatsappUrl;
+            const external = !plan.checkoutUrl;
+            return (
+              <Reveal key={plan.id} delay={i * 0.08} className="h-full">
+                {/* O plano em destaque usa o tema escuro do app. */}
+                <div
+                  className={`relative flex h-full flex-col rounded-xl p-7 sm:p-8 ${
+                    plan.featured ? "dark bg-bg shadow-lg ring-2 ring-brand lg:-my-4 lg:py-11" : "border border-border bg-bg"
+                  }`}
+                >
+                  {plan.featured && (
+                    <span className="absolute -top-3.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3.5 py-1.5 text-overline uppercase text-brand-contrast">
+                      <Star className="h-3 w-3" weight="fill" />
+                      Mais escolhido
+                    </span>
+                  )}
+                  <h3 className="font-serif text-[28px] font-semibold tracking-tight text-fg">{plan.name}</h3>
+                  <p className="mt-1 text-body text-fg-muted">{plan.tagline}</p>
+
+                  <p className="mt-7 flex items-baseline gap-1 text-fg">
+                    <span className="text-lg font-semibold text-fg-subtle">R$</span>
+                    <span className="text-[52px] font-extrabold leading-none tracking-tight">{plan.price}</span>
+                    <span className="text-body font-semibold text-fg-subtle">/mês</span>
+                  </p>
+                  <p className="mt-2 text-body-sm font-semibold text-brand">Cerca de {perDay(plan.price)} por dia</p>
+
+                  <a
+                    href={href}
+                    target={external ? "_blank" : undefined}
+                    rel={external ? "noreferrer" : undefined}
+                    className={`mt-7 flex h-control-xl w-full items-center justify-center rounded-lg text-[16px] font-bold transition hover:-translate-y-0.5 ${
+                      plan.featured
+                        ? "bg-brand text-brand-contrast shadow-lg hover:bg-brand-hover"
+                        : "border border-border-strong bg-surface text-fg hover:bg-surface-hover"
+                    }`}
+                  >
+                    Assinar o {plan.name}
+                  </a>
+
+                  <ul className="mt-7 flex flex-1 flex-col gap-3">
+                    {plan.items.map((item) => {
+                      const header = item.endsWith(":");
+                      return (
+                        <li key={item} className={`flex gap-2.5 text-body-lg ${header ? "font-semibold text-fg" : "text-fg-muted"}`}>
+                          {!header && <CheckCircle className="mt-0.5 h-[19px] w-[19px] shrink-0 text-success" weight="fill" />}
+                          {item}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </Reveal>
+            );
+          })}
         </div>
 
-        <div className="mt-11 grid overflow-hidden rounded-[22px] bg-white shadow-panel lg:grid-cols-[1fr_1.1fr]">
-          {/* lado do preço */}
-          <div className="flex flex-col border-b border-line bg-paper2 p-7 sm:p-10 lg:border-b-0 lg:border-r">
-            <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-gold px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.1em] text-[#1a1406]">
-              <Star className="h-3 w-3" weight="fill" />
-              Oferta única
-            </span>
-            <h3 className="mt-5 text-2xl font-extrabold tracking-tight text-ink md:text-[26px]">
-              {offer.name}
-            </h3>
-            <p className="mt-2.5 text-[14.5px] leading-relaxed text-body">
-              {offer.description}
-            </p>
-            <div className="mt-auto pt-6">
-              <p className="flex items-baseline gap-1.5">
-                <span className="text-xl font-bold text-dim">R$</span>
-                <span className="text-[56px] font-black tracking-tight text-ink">297</span>
-              </p>
-              <p className="text-[13px] text-dim">{offer.priceNote}</p>
-              <a
-                href={checkoutUrl}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-[11px] bg-gold px-5 py-4 text-base font-bold text-[#1a1406] shadow-btn-gold transition hover:-translate-y-px"
-              >
-                <LockKeyOpen className="h-5 w-5" weight="fill" />
-                Quero minha licença agora
-              </a>
-              <p className="mt-3.5 flex items-center justify-center gap-2 text-[12.5px] text-dim">
-                <ShieldCheck className="h-4 w-4 text-ok" weight="fill" />
-                Garantia incondicional de 7 dias
-              </p>
-            </div>
-          </div>
+        <Reveal className="mx-auto mt-10 flex max-w-[820px] flex-col items-center gap-4 rounded-xl border border-success/30 bg-success-soft p-6 text-center sm:flex-row sm:text-left">
+          <SealCheck className="h-14 w-14 shrink-0 text-success" weight="duotone" />
+          <p className="text-body-lg text-fg">
+            <b>Garantia incondicional de 7 dias.</b> Assine, use no culto de domingo e veja com os próprios olhos. Se não servir
+            para a sua igreja, devolvemos 100% do valor, sem perguntas.
+          </p>
+        </Reveal>
 
-          {/* lado dos itens incluídos */}
-          <div className="grid content-start gap-x-5 gap-y-3.5 p-7 sm:grid-cols-2 sm:p-10">
-            <p className="text-xs font-extrabold uppercase tracking-[.1em] text-accent sm:col-span-2">
-              Tudo incluído
-            </p>
-            {offer.items.map((item) => (
-              <p key={item} className="flex gap-2.5 text-sm text-ink">
-                <CheckCircle className="h-[19px] w-[19px] shrink-0 text-ok" weight="fill" />
-                {item}
-              </p>
-            ))}
-            <div className="mt-2 flex gap-3 rounded-xl bg-accsoft p-4 sm:col-span-2">
-              <SealCheck className="h-[26px] w-[26px] shrink-0 text-accent" weight="fill" />
-              <p className="text-[13px] leading-relaxed text-ink">
-                <b>Garantia incondicional de 7 dias.</b> Instale, use no culto e
-                comprove. Se não atender à sua igreja, devolvemos 100% — sem
-                perguntas, sem burocracia.
-              </p>
-            </div>
-          </div>
+        <div className="mt-10 text-center">
+          <button
+            type="button"
+            onClick={() => setCompare((v) => !v)}
+            aria-expanded={compare}
+            className="inline-flex h-control-md items-center gap-2 rounded-full border border-border-strong px-5 text-label text-fg transition hover:bg-surface-hover"
+          >
+            {compare ? "Esconder comparação" : "Comparar os planos em detalhe"}
+            <CaretDown className={`h-4 w-4 transition ${compare ? "rotate-180" : ""}`} weight="bold" />
+          </button>
         </div>
+
+        {compare && (
+          <div className="mt-6 overflow-x-auto rounded-xl border border-border">
+            <table className="w-full min-w-[620px] text-left text-body">
+              <thead className="bg-surface-sunken">
+                <tr>
+                  <th className="px-5 py-4 text-overline uppercase text-fg-subtle">Recurso</th>
+                  {plans.map((p) => (
+                    <th key={p.id} className={`px-5 py-4 text-center text-label ${p.featured ? "text-brand" : "text-fg"}`}>
+                      {p.name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {planMatrix.map(([label, ...vals]) => (
+                  <tr key={label} className="border-t border-border">
+                    <td className="px-5 py-3.5 text-fg-muted">{label}</td>
+                    {vals.map((v, i) => (
+                      <td key={i} className={`px-5 py-3.5 text-center ${plans[i].featured ? "bg-brand-soft/60" : ""}`}>
+                        <Cell v={v} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </section>
   );

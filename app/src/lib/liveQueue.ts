@@ -1,4 +1,5 @@
 import { ServiceItemType, ServiceItemRef } from "./serviceOrder";
+import { syncToCloud } from "./cloudPrefs";
 
 export interface QueueItem {
   label: string;
@@ -26,6 +27,7 @@ export function setLiveQueue(items: QueueItem[], index = 0) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ items, index }));
   } catch {}
+  syncToCloud("live_queue", { items, index });
 }
 
 export function updateLiveQueueIndex(index: number) {
@@ -38,4 +40,5 @@ export function clearLiveQueue() {
   try {
     localStorage.removeItem(KEY);
   } catch {}
+  syncToCloud("live_queue", null);
 }

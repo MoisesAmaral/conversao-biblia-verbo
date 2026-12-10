@@ -1,49 +1,39 @@
-import { features } from "../data/site";
-import { SectionHeader } from "./SectionHeader";
-
-// Mesmo tratamento de badge com glow colorido do app (Home), variando entre os
-// três acentos que a página já tem: vinho, dourado e verde — em vez de um único tom fixo.
-const TINTS = ["#7a1622", "#c99a3f", "#1a9d68"] as const;
+import { features, useCases } from "../data/site";
+import { Reveal, SectionTitle } from "./ui";
 
 export function Features() {
   return (
-    <section id="recursos" className="bg-paper px-5 py-16 md:py-24 lg:px-10">
-      <SectionHeader
-        eyebrow="Mais que uma Bíblia digital"
-        title="Uma ferramenta criada especialmente para igrejas."
-        description="Enquanto outras Bíblias são feitas para leitura pessoal, a Bíblia Verbo foi desenvolvida para quem ministra, ensina e conduz a projeção durante o culto."
-      />
-
-      <div className="mx-auto mt-12 grid max-w-[1180px] gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((feature, idx) => {
-          const tint = TINTS[idx % TINTS.length];
-          return (
-            <article
-              key={feature.title}
-              className="group rounded-2xl border border-line bg-card p-6 transition hover:-translate-y-1 hover:border-[var(--tint)] hover:shadow-card"
-              style={{ ["--tint" as string]: tint }}
-            >
-              <span className="relative mb-4 grid h-[46px] w-[46px] place-items-center">
-                <span
-                  className="absolute inset-0 scale-150 rounded-full blur-lg opacity-25 transition-opacity group-hover:opacity-40"
-                  style={{ background: tint }}
-                />
-                <span
-                  className="relative grid h-full w-full place-items-center rounded-xl border"
-                  style={{ background: `${tint}1a`, borderColor: `${tint}40` }}
-                >
-                  <feature.icon className="h-6 w-6" style={{ color: tint }} />
+    <section id="recursos" className="scroll-mt-16 bg-bg px-5 py-20 md:py-28 lg:px-8">
+      <div className="mx-auto max-w-[1200px]">
+        <SectionTitle
+          eyebrow="Recursos"
+          title="Tudo o que o culto precisa. Nada que atrapalhe."
+          sub="Feito só para projeção na igreja: sem os menus de um editor de slides e sem depender de quem sabe mexer."
+        />
+        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map((f, i) => (
+            <Reveal key={f.title} delay={(i % 4) * 0.05} className={f.span}>
+              <div className="h-full rounded-xl border border-border bg-surface p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                <span className="grid h-11 w-11 place-items-center rounded-lg bg-brand-soft text-brand">
+                  <f.icon className="h-6 w-6" weight="duotone" />
                 </span>
-              </span>
-              <h3 className="text-lg font-extrabold tracking-tight text-ink">
-                {feature.title}
-              </h3>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-body">
-                {feature.description}
-              </p>
-            </article>
-          );
-        })}
+                <h3 className="mt-5 text-title-sm text-fg">{f.title}</h3>
+                <p className="mt-1.5 text-body text-fg-muted">{f.description}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <Reveal className="mt-12 text-center">
+          <p className="text-overline uppercase text-fg-subtle">Do domingo ao congresso</p>
+          <ul className="mt-4 flex flex-wrap justify-center gap-2.5">
+            {useCases.map((u) => (
+              <li key={u.label} className="inline-flex h-control-md items-center gap-2 rounded-full border border-border bg-surface px-4 text-label text-fg">
+                <u.icon className="h-[18px] w-[18px] text-brand" weight="duotone" />
+                {u.label}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

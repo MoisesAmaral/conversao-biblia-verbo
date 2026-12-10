@@ -1,46 +1,38 @@
-import { CheckCircle, X } from "@phosphor-icons/react";
-import { comparisonRows } from "../data/site";
-import { SectionHeader } from "./SectionHeader";
+import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import { comparison } from "../data/site";
+import logoMark from "../assets/logo-mark.png";
+import { Reveal, SectionTitle } from "./ui";
+
+const cols = "grid grid-cols-[1fr_96px_110px] items-center sm:grid-cols-[1fr_170px_170px]";
 
 export function Comparison() {
   return (
-    <section className="bg-paper px-5 pb-16 md:pb-24 lg:px-10">
-      <SectionHeader
-        eyebrow="Por que escolher"
-        title="Não é apenas leitura. É apresentação."
-        description="Apps de Bíblia comuns foram feitos para o celular de cada pessoa. A Bíblia Verbo resolve o momento ao vivo da igreja: projeção clara e operação simples."
-      />
-
-      <div className="mx-auto mt-11 max-w-[900px] overflow-hidden rounded-[18px] border border-line bg-card">
-        <div className="grid grid-cols-[1.4fr_1fr_1fr] bg-navy text-white md:grid-cols-[1.6fr_1fr_1fr]">
-          <p className="px-4 py-4 text-[13px] font-bold md:px-6 md:text-sm">Recurso</p>
-          <p className="px-2 py-4 text-center text-[13px] font-bold text-[#9aa2b3] md:px-3 md:text-sm">
-            Outras Bíblias
-          </p>
-          <p className="bg-accent px-2 py-4 text-center text-[13px] font-extrabold md:px-3 md:text-sm">
-            Bíblia Verbo
-          </p>
-        </div>
-        {comparisonRows.map(([label, others]) => (
-          <div
-            key={label as string}
-            className="grid grid-cols-[1.4fr_1fr_1fr] items-center border-t border-line md:grid-cols-[1.6fr_1fr_1fr]"
-          >
-            <p className="px-4 py-3.5 text-[13px] font-semibold text-ink md:px-6 md:text-[14.5px]">
-              {label}
-            </p>
-            <p className="px-2 py-3.5 text-center md:px-3">
-              {others === false ? (
-                <X className="mx-auto h-[19px] w-[19px] text-faint" />
-              ) : (
-                <span className="text-xs italic text-dim">{others}</span>
-              )}
-            </p>
-            <p className="self-stretch content-center bg-accent/5 px-2 py-3.5 text-center md:px-3">
-              <CheckCircle className="mx-auto h-5 w-5 text-ok" weight="fill" />
-            </p>
+    <section className="bg-bg px-5 py-20 md:py-28 lg:px-8">
+      <div className="mx-auto max-w-[900px]">
+        <SectionTitle
+          eyebrow="Por que não o PowerPoint?"
+          title="Slide genérico não foi feito para o culto."
+          sub="Editores de slides e Bíblias online servem para muita coisa. Projetar a Palavra ao vivo não é uma delas."
+        />
+        <Reveal className="mt-12 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+          <div className={`${cols} border-b border-border bg-surface-sunken px-5 py-4`}>
+            <span />
+            <span className="text-center text-body-sm font-semibold text-fg-subtle">PowerPoint ou Bíblia online</span>
+            <span className="flex items-center justify-center gap-2 text-label text-brand">
+              <img src={logoMark} alt="" className="h-6 w-6" />
+              <span className="hidden sm:inline">Bíblia Verbo</span>
+            </span>
           </div>
-        ))}
+          {comparison.map(([label, other, ours]) => (
+            <div key={label} className={`${cols} border-b border-border px-5 py-4 last:border-0`}>
+              <span className="text-body-lg font-semibold text-fg">{label}</span>
+              <span className="text-center text-body text-fg-subtle">
+                {other === false ? <XCircle className="mx-auto h-6 w-6 text-danger" weight="fill" aria-label="Não" /> : other}
+              </span>
+              <span className="text-center">{ours && <CheckCircle className="mx-auto h-6 w-6 text-success" weight="fill" aria-label="Sim" />}</span>
+            </div>
+          ))}
+        </Reveal>
       </div>
     </section>
   );

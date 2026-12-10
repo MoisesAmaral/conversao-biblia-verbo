@@ -3,6 +3,8 @@ import { supabase } from "../lib/supabase";
 import { fetchVersions, fetchBooks, Version, BibleBook } from "../lib/bible";
 import { presentationBus } from "../lib/presentationBus";
 import { useAuth } from "./AuthContext";
+import { planOf, PlanInfo, SubscriptionStatus } from "../lib/plans";
+import { hydrateCloudPrefs } from "../lib/cloudPrefs";
 
 export interface Profile {
   id: string;
@@ -15,6 +17,9 @@ export interface Profile {
   transition: "fade" | "none";
   default_theme: "dark" | "light" | "blue" | "sepia";
   default_font_size: number;
+  service_order?: unknown;
+  recent_items?: unknown;
+  live_queue?: unknown;
 }
 
 interface AppContextType {
@@ -26,6 +31,9 @@ interface AppContextType {
   refreshProfile: () => Promise<void>;
   isAdmin: boolean;
   isSeller: boolean;
+  plan: PlanInfo;
+  subscriptionStatus: SubscriptionStatus | null;
+  accessUntil: string | null;
   presentationActive: boolean;
   openPresentation: () => void;
   closePresentation: () => void;
@@ -56,6 +64,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isSeller, setIsSeller] = useState(false);
+  const [planId, setPlanId] = useState<string | null>(null);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
+  const [accessUntil, setAccessUntil] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [presentationActive, setPresentationActive] = useState(presentationBus.isOpen);
@@ -73,6 +84,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const closePresentation = useCallback(() => {
+    // A referência da janela some se esta aba recarregar; o comando pelo canal
+    // fecha a Tela 2 mesmo assim (ela foi aberta por script, então pode se fechar).
+    presentationBus.sendCommand({ type: "close" });
     presentationWindowRef.current?.close();
     presentationWindowRef.current = null;
   }, []);
@@ -120,7 +134,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           fetchVersions(),
           fetchBooks(),
           loadProfile(session!.user.id),
-          supabase.from("account_status").select("role").eq("id", session!.user.id).maybeSingle(),
+          supabase.from("account_status").select("role, plan, subscription_status, access_until").eq("id", session!.user.id).maybeSingle(),
         ]);
         if (cancelled) return;
         setVersions(vs);
@@ -128,6 +142,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setProfile(p);
         setIsAdmin(statusRes.data?.role === "admin");
         setIsSeller(statusRes.data?.role === "seller");
+        // Admin usa tudo liberado.
+        setPlanId(statusRes.data?.role === "admin" ? "cedro" : (statusRes.data?.plan ?? null));
+        setSubscriptionStatus((statusRes.data?.subscription_status as SubscriptionStatus) ?? null);
+        setAccessUntil(statusRes.data?.access_until ?? null);
+        if (p) hydrateCloudPrefs(p);
 
         const match = vs.find((v) => v.id === p?.default_version_id) ?? vs[0] ?? null;
         setCurrentVersion(match);
@@ -159,6 +178,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         versions, books, currentVersion, setVersion,
         profile, refreshProfile, isAdmin, isSeller,
+        plan: planOf(planId), subscriptionStatus, accessUntil,
         presentationActive, openPresentation, closePresentation, toggleFullscreen,
         loading, error,
       }}

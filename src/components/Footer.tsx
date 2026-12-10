@@ -1,59 +1,44 @@
-import { EnvelopeSimple, WhatsappLogo } from "@phosphor-icons/react";
 import logoMark from "../assets/logo-mark.png";
-import { whatsappUrl } from "../data/site";
+import { appUrl, email, navLinks, whatsappUrl } from "../data/site";
 
 export function Footer() {
   return (
-    <footer className="bg-navy px-5 pb-10 pt-12 lg:px-10">
-      <div className="mx-auto flex max-w-[1180px] flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-        <div className="max-w-[360px]">
-          <div className="mb-3.5 flex items-center gap-2.5">
-            <img src={logoMark} alt="" className="h-10 w-10 object-contain" />
-            <span className="text-base font-extrabold text-white">
-              Bíblia Verbo
-            </span>
+    <footer className="dark bg-bg px-5 pb-24 pt-14 text-fg-subtle md:pb-10 lg:px-8">
+      <div className="mx-auto grid max-w-[1200px] gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <img src={logoMark} alt="" className="h-8 w-8 object-contain" />
+            <span className="text-lg font-bold text-fg">Bíblia Verbo</span>
           </div>
-          <p className="text-sm leading-relaxed text-[#8b94a3]">
-            A Palavra apresentada com excelência.
+          <p className="mt-3 max-w-[320px] text-body">
+            Projeção de Bíblia, Harpa Cristã e apresentações para igrejas. A <span className="font-serif italic text-accent">Palavra</span> apresentada com excelência.
           </p>
         </div>
-
-        <div className="flex flex-col gap-3">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-[#c7cede] transition hover:text-white"
-          >
-            <WhatsappLogo className="h-4 w-4 text-ok" weight="fill" />
+        <nav aria-label="Rodapé" className="flex flex-col gap-2.5 text-body">
+          <span className="mb-1 text-label text-fg">Produto</span>
+          {navLinks.map((l) => (
+            <a key={l.href} href={l.href} className="transition hover:text-fg">
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex flex-col gap-2.5 text-body">
+          <span className="mb-1 text-label text-fg">Contato</span>
+          <a href={whatsappUrl} target="_blank" rel="noreferrer" className="transition hover:text-fg">
             WhatsApp
           </a>
-          <a
-            href="mailto:contato@123devs.com.br"
-            className="inline-flex items-center gap-2 text-sm text-[#c7cede] transition hover:text-white"
-          >
-            <EnvelopeSimple className="h-4 w-4 text-accent2" />
-            contato@123devs.com.br
+          <a href={`mailto:${email}`} className="transition hover:text-fg">
+            {email}
+          </a>
+          <a href={appUrl} className="transition hover:text-fg">
+            Área do assinante
           </a>
         </div>
       </div>
-
-      <div className="mx-auto mt-9 flex max-w-[1180px] flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-[12.5px] text-[#69727f]">
-        <span>
-          © {new Date().getFullYear()} Bíblia Verbo. Todos os direitos
-          reservados.
-        </span>
-        {/*
-          Crédito discreto, não competindo com a identidade do produto: mesmo
-          tratamento mono-uppercase-vermelho do rodapé do site da 123DEVS.
-        */}
-        <a
-          href="https://123devs.com.br"
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-[.14em] text-[#69727f] uppercase transition hover:text-[#E01B33]"
-        >
-          <span className="inline-block h-[5px] w-[5px] rounded-full bg-[#C8102E]" />
+      <div className="mx-auto mt-12 flex max-w-[1200px] flex-col justify-between gap-3 border-t border-border pt-6 text-caption sm:flex-row">
+        <span>© {new Date().getFullYear()} Bíblia Verbo. Todos os direitos reservados.</span>
+        {/* Laranja só para a marca 123devs. */}
+        <a href="https://123devs.com.br" target="_blank" rel="noreferrer" className="font-mono uppercase tracking-wider text-[#ff8a3d] hover:underline">
           feito pela 123devs
         </a>
       </div>

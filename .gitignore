@@ -23,3 +23,6 @@ dist-ssr/
 
 # Logs
 *.log
+
+# Landing antiga, guardada só localmente
+_landing-antiga/
