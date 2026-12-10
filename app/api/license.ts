@@ -32,15 +32,23 @@ function b64url(bytes: Uint8Array): string {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/**
+ * Lê a chave aceitando o jeito que ela costuma ser colada na Vercel: só o JSON,
+ * entre aspas, ou a linha inteira "LICENSE_PRIVATE_KEY={...}".
+ */
+function parseJwk(raw: string): JsonWebKey {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end < start) throw new Error("LICENSE_PRIVATE_KEY sem JSON");
+  const jwk = JSON.parse(raw.slice(start, end + 1).replace(/\\"/g, '"')) as JsonWebKey;
+  if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d) throw new Error("LICENSE_PRIVATE_KEY não é uma chave privada P-256");
+  return jwk;
+}
+
 let keyPromise: Promise<CryptoKey> | null = null;
 function privateKey(): Promise<CryptoKey> {
-  keyPromise ??= crypto.subtle.importKey(
-    "jwk",
-    JSON.parse(process.env.LICENSE_PRIVATE_KEY ?? "{}"),
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"],
-  );
+  keyPromise ??= crypto.subtle.importKey("jwk", parseJwk(process.env.LICENSE_PRIVATE_KEY ?? ""), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  keyPromise.catch(() => { keyPromise = null; });
   return keyPromise;
 }
 
@@ -82,7 +90,7 @@ export default async function handler(req: Request): Promise<Response> {
   });
   if (!rpc.ok) {
     console.error("license: device_license falhou", rpc.status, await rpc.text());
-    return json({ ok: false, error: "server_error" }, 500);
+    return json({ ok: false, error: "server_error", stage: "database" }, 500);
   }
   const r = (await rpc.json()) as { ok: boolean; error?: string; plan?: string; access_until?: string | null; email?: string; limit?: number; devices?: unknown };
   // Recusas (sem plano, limite, conta inativa) voltam 200 com o motivo, para o app explicar.
@@ -94,6 +102,11 @@ export default async function handler(req: Request): Promise<Response> {
 
   const payload = { v: 1, sub: user.id, email: r.email ?? null, dev: deviceId, plan: r.plan, iat: now, exp };
   const data = new TextEncoder().encode(JSON.stringify(payload));
-  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, await privateKey(), data));
-  return json({ ok: true, license: `${b64url(data)}.${b64url(sig)}`, payload });
+  try {
+    const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, await privateKey(), data));
+    return json({ ok: true, license: `${b64url(data)}.${b64url(sig)}`, payload });
+  } catch (e) {
+    console.error("license: falha ao assinar —", (e as Error).message);
+    return json({ ok: false, error: "server_error", stage: "sign" }, 500);
+  }
 }
