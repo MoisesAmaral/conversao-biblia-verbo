@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, ElementType, CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  BookOpenText, MusicNotes, CardsThree, Folders as FoldersIcon, Broadcast, Monitor,
-  MagnifyingGlass, ArrowUpRight, CaretUp, CaretDown, Plus, X, ListPlus, MicrophoneStage,
-} from "@phosphor-icons/react";
-import { useTheme } from "../context/ThemeContext";
+  BookOpen, CalendarClock, ChevronRight, Folder as FolderIcon, GalleryHorizontal, GripVertical, ListVideo,
+  LucideIcon, Mic, MonitorCheck, MonitorOff, Music, Pencil, Plus, Radio, Search, Trash2,
+} from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { getRecent, formatRelative, RecentItem, RecentType } from "../lib/recent";
 import { getServiceOrder, saveServiceOrder, ServiceOrderItem, ServiceItemType } from "../lib/serviceOrder";
@@ -14,112 +13,93 @@ import { setLiveQueue } from "../lib/liveQueue";
 import { HYMNS } from "../lib/hymns";
 import { parseReference } from "../lib/search";
 import { getFolders, Folder } from "../lib/folders";
+import { Button, Card, cn, IconButton, IconTile, Input, Kbd, Notice, Pill, Segmented, TextInput } from "../components/ui";
 
-const ADD_TYPES: { key: ServiceItemType; label: string; icon: ElementType }[] = [
-  { key: "hymn", label: "Hino", icon: MusicNotes },
-  { key: "verse", label: "Versículo", icon: BookOpenText },
-  { key: "presentation", label: "Apresentação", icon: CardsThree },
-  { key: "message", label: "Mensagem", icon: MicrophoneStage },
-];
-
-const RECENT_ICONS: Record<RecentType, ElementType> = {
-  verse: BookOpenText,
-  hymn: MusicNotes,
-  presentation: CardsThree,
+const TYPE_META: Record<ServiceItemType, { label: string; icon: LucideIcon }> = {
+  hymn: { label: "Hino", icon: Music },
+  verse: { label: "Versículo", icon: BookOpen },
+  presentation: { label: "Apresentação", icon: GalleryHorizontal },
+  message: { label: "Mensagem", icon: Mic },
+  other: { label: "Item", icon: ListVideo },
 };
+const RECENT_ICON: Record<RecentType, LucideIcon> = { verse: BookOpen, hymn: Music, presentation: GalleryHorizontal };
+const ADD_TYPES: ServiceItemType[] = ["hymn", "verse", "presentation", "message"];
 
-const SERVICE_ICONS: Record<ServiceItemType, ElementType> = {
-  hymn: MusicNotes,
-  verse: BookOpenText,
-  presentation: CardsThree,
-  message: MicrophoneStage,
-  other: ListPlus,
-};
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Bom dia";
-  if (hour < 18) return "Boa tarde";
-  return "Boa noite";
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-// Rocketseat-style badge glow — três cores da marca alternando pelo grid.
-const TINTS = { wine: "#7a1622", orange: "#f97316", green: "#20b381" } as const;
+function todayLabel() {
+  const s = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function readLastChapter(): { book: number; chapter: number } | null {
+  try {
+    const raw = localStorage.getItem("lastChapter");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function Home() {
-  const { theme } = useTheme();
   const navigate = useNavigate();
-  const { books, profile, openPresentation } = useApp();
+  const { books, profile, currentVersion, openPresentation, presentationActive } = useApp();
 
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<RecentItem[]>([]);
   const [order, setOrder] = useState<ServiceOrderItem[]>([]);
-  const [isAddingItem, setIsAddingItem] = useState(false);
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [adding, setAdding] = useState(false);
   const [addType, setAddType] = useState<ServiceItemType>("hymn");
   const [addValue, setAddValue] = useState("");
   const [addPresRef, setAddPresRef] = useState("");
-  const [addFolders, setAddFolders] = useState<Folder[]>([]);
   const [addError, setAddError] = useState("");
   const [queueMsg, setQueueMsg] = useState("");
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const addItemInputRef = useRef<HTMLInputElement>(null);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setRecent(getRecent());
     setOrder(getServiceOrder());
+    getFolders().then(setFolders);
   }, []);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        searchRef.current?.focus();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  const mutedClass = theme === "dark" ? "text-dark-text-muted" : "text-light-text-muted";
-  const faintClass = theme === "dark" ? "text-dark-text-muted/70" : "text-light-text-muted/70";
-  const cardClass = theme === "dark" ? "bg-dark-card border-dark-border hover:border-primary/50" : "bg-light-card border-light-border hover:border-primary/50 shadow-sm";
-  const surfaceClass = theme === "dark" ? "bg-dark-surface border-dark-border" : "bg-light-surface border-light-border";
-  const rowClass = theme === "dark" ? "bg-dark-card2" : "bg-light-card2";
-  const chipClass = theme === "dark" ? "bg-dark-card2 hover:bg-dark-border" : "bg-light-card2 hover:bg-light-border";
-  const badgeClass = theme === "dark" ? "bg-primary-soft text-primary-light" : "bg-primary/10 text-primary";
-  const inputClass = theme === "dark" ? "bg-dark-surface border-dark-border2" : "bg-light-surface border-light-border2";
-
-  const handleQuickSearch = () => {
-    if (!query.trim()) return;
-    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
-  };
-
-  const persistOrder = (items: ServiceOrderItem[]) => {
+  const persist = (items: ServiceOrderItem[]) => {
     setOrder(items);
     saveServiceOrder(items);
   };
 
-  const handleAddOrderItem = () => {
-    setAddError("");
+  const quickSearch = () => query.trim() && navigate(`/search?q=${encodeURIComponent(query.trim())}`);
 
+  const addItem = () => {
+    setAddError("");
+    const id = `item-${Date.now()}`;
     if (addType === "hymn") {
-      const num = parseInt(addValue, 10);
-      const hymn = HYMNS.find((h) => h.number === num);
-      if (!hymn) {
-        setAddError("Hino não encontrado");
-        return;
-      }
-      persistOrder([...order, { id: `item-${Date.now()}`, label: `Harpa ${hymn.number} — ${hymn.title}`, type: "hymn", ref: { kind: "hymn", number: hymn.number } }]);
+      const hymn = HYMNS.find((h) => h.number === parseInt(addValue, 10));
+      if (!hymn) return setAddError("Hino não encontrado. Digite o número (ex.: 15).");
+      persist([...order, { id, label: `${hymn.number} · ${hymn.title}`, type: "hymn", ref: { kind: "hymn", number: hymn.number } }]);
     } else if (addType === "verse") {
       const ref = parseReference(addValue, books);
-      if (!ref) {
-        setAddError("Referência não reconhecida (ex: João 3:16)");
-        return;
-      }
-      persistOrder([
+      if (!ref) return setAddError("Referência não reconhecida (ex.: João 3:16).");
+      persist([
         ...order,
         {
-          id: `item-${Date.now()}`,
+          id,
           label: `${ref.book.name} ${ref.chapter}${ref.verse ? `:${ref.verse}` : ""}`,
           type: "verse",
           ref: { kind: "verse", bookOrderNum: ref.book.order_num, chapter: ref.chapter, verse: ref.verse },
@@ -127,255 +107,290 @@ export default function Home() {
       ]);
     } else if (addType === "presentation") {
       const [folderId, presId] = addPresRef.split("::");
-      const folder = addFolders.find((f) => f.id === folderId);
+      const folder = folders.find((f) => f.id === folderId);
       const pres = folder?.presentations.find((p) => p.id === presId);
-      if (!folder || !pres) {
-        setAddError("Escolha uma apresentação");
-        return;
-      }
-      persistOrder([
-        ...order,
-        { id: `item-${Date.now()}`, label: `${folder.name} — ${pres.name}`, type: "presentation", ref: { kind: "presentation", folderId: folder.id, presentationId: pres.id } },
-      ]);
+      if (!folder || !pres) return setAddError("Escolha uma apresentação.");
+      persist([...order, { id, label: pres.name, type: "presentation", ref: { kind: "presentation", folderId: folder.id, presentationId: pres.id } }]);
     } else {
-      if (!addValue.trim()) {
-        setIsAddingItem(false);
-        return;
-      }
-      persistOrder([...order, { id: `item-${Date.now()}`, label: addValue.trim(), type: addType }]);
+      if (!addValue.trim()) return setAdding(false);
+      persist([...order, { id, label: addValue.trim(), type: addType }]);
     }
-
     setAddValue("");
     setAddPresRef("");
-    setIsAddingItem(false);
+    setAdding(false);
   };
 
-  const openAddItem = () => {
-    setIsAddingItem(true);
+  const startAdding = () => {
+    setAdding(true);
     setAddError("");
-    setTimeout(() => addItemInputRef.current?.focus(), 0);
+    setTimeout(() => addRef.current?.focus(), 0);
   };
 
-  const handleSelectAddType = (type: ServiceItemType) => {
-    setAddType(type);
-    setAddValue("");
-    setAddError("");
-    if (type === "presentation" && addFolders.length === 0) {
-      getFolders().then(setAddFolders);
-    }
-    setTimeout(() => addItemInputRef.current?.focus(), 0);
-  };
-
-  const handleBuildLiveQueue = () => {
-    const queueItems = order.filter((i) => i.ref).map((i) => ({ label: i.label, type: i.type, ref: i.ref! }));
-    if (queueItems.length === 0) {
+  const buildQueue = () => {
+    const items = order.filter((i) => i.ref).map((i) => ({ label: i.label, type: i.type, ref: i.ref! }));
+    if (items.length === 0) {
       setQueueMsg("Adicione um hino, versículo ou apresentação à ordem do culto primeiro.");
       setTimeout(() => setQueueMsg(""), 3500);
       return;
     }
-    setLiveQueue(queueItems, 0);
+    setLiveQueue(items, 0);
     openPresentation();
     navigate("/live");
   };
 
-  const handleRemoveOrderItem = (id: string) => {
-    persistOrder(order.filter((i) => i.id !== id));
+  const openItem = (item: ServiceOrderItem) => {
+    const r = item.ref;
+    if (!r) {
+      const label = prompt("Editar item", item.label);
+      if (label?.trim()) persist(order.map((i) => (i.id === item.id ? { ...i, label: label.trim() } : i)));
+      return;
+    }
+    if (r.kind === "hymn") navigate(`/hymns/${r.number}`);
+    if (r.kind === "verse") navigate(`/chapter/${r.bookOrderNum}/${r.chapter}${r.verse ? `?verse=${r.verse}` : ""}`);
+    if (r.kind === "presentation") navigate(`/folders/${r.folderId}/presentations/${r.presentationId}/edit`);
   };
 
-  const handleMoveOrderItem = (index: number, dir: "up" | "down") => {
-    const newIndex = dir === "up" ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= order.length) return;
+  const itemSubtitle = (item: ServiceOrderItem) => {
+    const r = item.ref;
+    const type = TYPE_META[item.type].label;
+    if (r?.kind === "hymn") {
+      const h = HYMNS.find((x) => x.number === r.number);
+      return `${type} · Harpa Cristã${h ? ` · ${h.stanzas.length} estrofes${h.chorus ? " e coro" : ""}` : ""}`;
+    }
+    if (r?.kind === "presentation") {
+      const f = folders.find((x) => x.id === r.folderId);
+      const p = f?.presentations.find((x) => x.id === r.presentationId);
+      return `${type}${f ? ` · Departamentos › ${f.name}` : ""}${p ? ` · ${p.slides.length} slides` : ""}`;
+    }
+    return type;
+  };
+
+  const drop = (to: number) => {
+    if (dragIdx === null || dragIdx === to) return setDragIdx(null);
     const next = [...order];
-    [next[index], next[newIndex]] = [next[newIndex], next[index]];
-    persistOrder(next);
+    const [moved] = next.splice(dragIdx, 1);
+    next.splice(to, 0, moved);
+    persist(next);
+    setDragIdx(null);
   };
 
-  const cards = [
-    { id: "bible", icon: BookOpenText, title: "Bíblia", description: "Ler e apresentar versículos", action: () => navigate(getBibleEntryPath(books.length > 0)), tint: "wine" as const },
-    { id: "hymns", icon: MusicNotes, title: "Harpa Cristã", description: "640 hinos · nº ou palavra", action: () => navigate(getHymnEntryPath()), tint: "orange" as const },
-    { id: "new-presentation", icon: CardsThree, title: "Nova apresentação", description: "Escolha um departamento", action: () => navigate("/folders"), tint: "green" as const },
-    { id: "folders", icon: FoldersIcon, title: "Departamentos", description: "Louvor, Infantil, Jovens…", action: () => navigate("/folders"), tint: "green" as const },
-    { id: "go-live", icon: Broadcast, title: "Iniciar projeção", description: "Abrir janela na Tela 2", action: openPresentation, tint: "wine" as const, highlight: true },
-    { id: "screens", icon: Monitor, title: "Configurar telas", description: "Saída, tela cheia", action: () => navigate("/settings"), tint: "orange" as const },
+  const last = readLastChapter();
+  const lastBook = last ? books.find((b) => b.order_num === last.book) : undefined;
+
+  const shortcuts: { title: string; sub: string; icon: LucideIcon; onClick: () => void; solid?: boolean }[] = [
+    { title: "Bíblia", sub: `${books.length || 66} livros${currentVersion ? ` · ${currentVersion.abbreviation}` : ""}`, icon: BookOpen, onClick: () => navigate(getBibleEntryPath(books.length > 0)) },
+    { title: "Harpa Cristã", sub: `${HYMNS.length} hinos`, icon: Music, onClick: () => navigate(getHymnEntryPath()) },
+    { title: "Nova apresentação", sub: "Slides próprios", icon: Plus, onClick: () => navigate("/folders") },
+    { title: "Departamentos", sub: `${folders.length} ${folders.length === 1 ? "pasta" : "pastas"}`, icon: FolderIcon, onClick: () => navigate("/folders") },
+    { title: "Iniciar projeção", sub: "Abrir a Tela 2", icon: Radio, onClick: openPresentation, solid: true },
   ];
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-8 py-8">
-      <div className="max-w-6xl mx-auto flex flex-col gap-7">
-        <div className="flex items-end justify-between gap-6 flex-wrap">
-          <div>
-            <h1 className="text-[26px] font-bold tracking-tight mb-1">{getGreeting()}, {profile?.church_name || "Bem-vindo(a)"}</h1>
-            <p className={`text-sm ${mutedClass}`}>{new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}</p>
+    <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="px-10 py-8 flex flex-col gap-7 max-w-[1440px]">
+        <header className="flex flex-wrap items-end gap-5">
+          <div className="flex-[1_1_360px] min-w-0">
+            <p className="m-0 mb-1 text-label font-medium text-fg-muted">{todayLabel()}</p>
+            <h1 className="m-0 text-display text-fg">
+              {greeting()}, {profile?.church_name || "bem-vindo(a)"}
+            </h1>
           </div>
-          <div className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 w-full sm:w-[320px] ${surfaceClass}`}>
-            <MagnifyingGlass size={16} className={`${mutedClass} shrink-0`} />
-            <input
-              ref={searchInputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleQuickSearch()}
-              placeholder="Buscar versículo, hino…"
-              className="flex-1 min-w-0 bg-transparent outline-none text-sm placeholder:opacity-60 truncate"
-            />
-            <span className={`shrink-0 font-mono text-[10px] px-1.5 py-0.5 rounded border ${theme === "dark" ? "border-dark-border2" : "border-light-border2"} ${faintClass}`}>Ctrl K</span>
-          </div>
-        </div>
+          <Input
+            ref={searchRef}
+            className="flex-[0_1_380px]"
+            inputSize="lg"
+            icon={Search}
+            aria-label="Busca rápida"
+            placeholder="Buscar versículo, hino ou slide"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && quickSearch()}
+            trailing={<Kbd>Ctrl K</Kbd>}
+          />
+        </header>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3.5">
-          {cards.map((item) => {
-            const Icon = item.icon;
-            const tintColor = TINTS[item.tint];
-            return (
-              <button
-                key={item.id}
-                onClick={item.action}
-                className={`group relative text-left rounded-2xl border p-4 flex flex-col gap-3.5 transition-all hover:-translate-y-0.5 hover:shadow-lg ${cardClass} hover:border-[var(--tint)]`}
-                style={{ "--tint": tintColor } as CSSProperties}
-              >
-                <div className="relative w-[42px] h-[42px] shrink-0">
-                  <div className="absolute inset-0 scale-150 rounded-full blur-lg opacity-30" style={{ background: tintColor }} />
-                  <div className="relative w-full h-full rounded-xl grid place-items-center border" style={{ background: `${tintColor}1f`, borderColor: `${tintColor}4d`, color: tintColor }}>
-                    <Icon size={21} weight={item.highlight ? "fill" : "regular"} />
-                  </div>
-                </div>
-                <div>
-                  <div className="font-semibold text-[15px]">{item.title}</div>
-                  <div className={`text-xs mt-0.5 ${mutedClass}`}>{item.description}</div>
-                </div>
-                <ArrowUpRight size={15} className={`absolute top-4 right-4 transition-opacity opacity-0 group-hover:opacity-100 ${mutedClass}`} />
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-4">
-          <div className={`rounded-2xl border p-5 flex flex-col gap-3 ${cardClass}`}>
-            <h2 className="font-bold text-sm">Continuar de onde parou</h2>
-            {recent.length === 0 ? (
-              <p className={`text-sm ${mutedClass}`}>O que você abrir para apresentar vai aparecer aqui.</p>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {recent.map((item) => {
-                  const Icon = RECENT_ICONS[item.type];
-                  return (
-                    <button key={item.id} onClick={() => navigate(item.href)} className={`flex items-center gap-3 p-2.5 rounded-lg text-left transition hover:opacity-80 ${rowClass}`}>
-                      <div className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${badgeClass}`}>
-                        <Icon size={16} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-[13.5px] truncate">{item.title}</div>
-                        <div className={`text-[11.5px] ${mutedClass}`}>{item.subtitle} · {formatRelative(item.timestamp)}</div>
-                      </div>
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0 ${badgeClass}`}>Abrir</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className={`rounded-2xl border p-5 flex flex-col gap-3 ${cardClass}`}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-bold text-sm">Ordem do culto</h2>
-              <span className={`font-mono text-[11px] ${mutedClass}`}>{order.length} itens</span>
-            </div>
-
-            <div className="flex flex-col gap-1.5 flex-1">
-              {order.length === 0 ? (
-                <p className={`text-sm ${mutedClass}`}>Monte a sequência do culto de hoje.</p>
-              ) : (
-                order.map((item, idx) => {
-                  const Icon = SERVICE_ICONS[item.type];
-                  return (
-                    <div key={item.id} className="group flex items-center gap-2.5 text-[13px]">
-                      <span className={`font-mono w-4 shrink-0 ${mutedClass}`}>{idx + 1}</span>
-                      <Icon size={14} className="text-primary shrink-0" />
-                      <span className="flex-1 truncate">{item.label}</span>
-                      <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
-                        <button onClick={() => handleMoveOrderItem(idx, "up")} disabled={idx === 0} className={`w-6 h-6 grid place-items-center rounded transition disabled:opacity-30 ${chipClass}`}>
-                          <CaretUp size={11} />
-                        </button>
-                        <button onClick={() => handleMoveOrderItem(idx, "down")} disabled={idx === order.length - 1} className={`w-6 h-6 grid place-items-center rounded transition disabled:opacity-30 ${chipClass}`}>
-                          <CaretDown size={11} />
-                        </button>
-                        <button onClick={() => handleRemoveOrderItem(item.id)} className="w-6 h-6 grid place-items-center rounded transition text-danger hover:bg-danger/15">
-                          <X size={12} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
+        <section aria-label="Atalhos" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+          {shortcuts.map((s) => (
+            <button
+              key={s.title}
+              type="button"
+              onClick={s.onClick}
+              className={cn(
+                "flex flex-col gap-3.5 p-[18px] min-h-[124px] rounded-lg text-left transition-colors",
+                s.solid ? "bg-brand text-brand-contrast hover:bg-brand-hover" : "bg-surface-raised border border-border shadow-sm text-fg hover:border-border-strong",
               )}
+            >
+              <IconTile icon={s.icon} tone={s.solid ? "solid-brand" : "brand"} />
+              <span className="flex flex-col">
+                <span className="text-title-sm">{s.title}</span>
+                <span className={cn("text-body-sm", s.solid ? "opacity-90" : "text-fg-muted")}>{s.sub}</span>
+              </span>
+            </button>
+          ))}
+        </section>
+
+        <div className="flex flex-wrap gap-6 items-start">
+          <Card className="flex-[999_1_560px] min-w-0 px-5 pt-5 pb-3">
+            <div className="flex flex-wrap items-center gap-3 mb-2">
+              <h2 className="m-0 text-title text-fg">Ordem do culto</h2>
+              <Pill tone="neutral" icon={CalendarClock}>
+                {order.length} {order.length === 1 ? "item" : "itens"}
+              </Pill>
+              <span className="flex-1" />
+              <Button variant="ghost" icon={Plus} onClick={startAdding}>
+                Adicionar item
+              </Button>
+              <Button variant="primary" icon={ListVideo} onClick={buildQueue}>
+                Montar fila ao vivo
+              </Button>
             </div>
+            {queueMsg && <Notice tone="warning">{queueMsg}</Notice>}
 
-            {isAddingItem ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex gap-1.5">
-                  {ADD_TYPES.map((t) => {
-                    const TIcon = t.icon;
-                    const active = addType === t.key;
-                    return (
-                      <button key={t.key} onClick={() => handleSelectAddType(t.key)} title={t.label} className={`flex-1 py-1.5 rounded-lg grid place-items-center transition ${active ? "bg-primary text-white" : chipClass}`}>
-                        <TIcon size={14} />
-                      </button>
-                    );
-                  })}
-                </div>
+            {order.length === 0 && !adding && (
+              <p className="m-0 py-6 text-center text-body-sm text-fg-muted">Monte a sequência do culto de hoje: hinos, leituras, avisos e a mensagem.</p>
+            )}
 
+            <ol className="list-none m-0 p-0 flex flex-col">
+              {order.map((item, idx) => {
+                const meta = TYPE_META[item.type];
+                return (
+                  <li
+                    key={item.id}
+                    draggable
+                    onDragStart={() => setDragIdx(idx)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => drop(idx)}
+                    onDragEnd={() => setDragIdx(null)}
+                    className={cn(
+                      "flex items-center gap-3 min-h-14 py-1.5 pl-1 pr-2 rounded-md border-b border-border last:border-b-0",
+                      dragIdx === idx && "opacity-50",
+                    )}
+                  >
+                    <span aria-hidden className="w-7 h-10 grid place-items-center text-fg-subtle cursor-grab" title="Arraste para reordenar">
+                      <GripVertical size={18} strokeWidth={1.75} />
+                    </span>
+                    <span className="w-[22px] font-mono text-body-sm text-fg-subtle">{idx + 1}</span>
+                    <IconTile icon={meta.icon} tone="sunken" size={36} />
+                    <span className="flex-1 min-w-0 flex flex-col">
+                      <span className="text-label text-fg truncate">{item.label}</span>
+                      <span className="text-body-sm text-fg-muted truncate">{itemSubtitle(item)}</span>
+                    </span>
+                    <IconButton icon={Pencil} label={item.ref ? "Abrir" : "Editar"} onClick={() => openItem(item)} />
+                    <IconButton icon={Trash2} label="Remover" onClick={() => persist(order.filter((i) => i.id !== item.id))} />
+                  </li>
+                );
+              })}
+            </ol>
+
+            {adding && (
+              <div className="mt-2 mb-2 p-3 rounded-md bg-surface-sunken border border-border flex flex-col gap-2.5">
+                <Segmented<ServiceItemType>
+                  ariaLabel="Tipo do item"
+                  value={addType}
+                  onChange={(t) => {
+                    setAddType(t);
+                    setAddValue("");
+                    setAddError("");
+                    setTimeout(() => addRef.current?.focus(), 0);
+                  }}
+                  options={ADD_TYPES.map((t) => ({ value: t, label: TYPE_META[t].label, icon: TYPE_META[t].icon }))}
+                />
                 {addType === "presentation" ? (
-                  <select value={addPresRef} onChange={(e) => setAddPresRef(e.target.value)} className={`w-full rounded-lg border px-2.5 py-2 outline-none text-xs ${inputClass}`}>
+                  <select
+                    value={addPresRef}
+                    onChange={(e) => setAddPresRef(e.target.value)}
+                    className="h-control-md w-full px-3 rounded-md border border-border-strong bg-field text-fg outline-none focus:border-brand"
+                  >
                     <option value="">Escolha uma apresentação…</option>
-                    {addFolders.map((f) => (
+                    {folders.map((f) => (
                       <optgroup key={f.id} label={f.name}>
                         {f.presentations.map((p) => (
-                          <option key={p.id} value={`${f.id}::${p.id}`}>{p.name}</option>
+                          <option key={p.id} value={`${f.id}::${p.id}`}>
+                            {p.name}
+                          </option>
                         ))}
                       </optgroup>
                     ))}
                   </select>
                 ) : (
-                  <div className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 ${inputClass}`}>
-                    <input
-                      ref={addItemInputRef}
-                      value={addValue}
-                      onChange={(e) => setAddValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") handleAddOrderItem();
-                        if (e.key === "Escape") setIsAddingItem(false);
-                      }}
-                      placeholder={addType === "hymn" ? "Número do hino (ex: 14)" : addType === "verse" ? "Ex: João 3:16" : "Ex: Palavra do Pr. André"}
-                      className="flex-1 min-w-0 bg-transparent outline-none text-xs px-1.5 py-1"
-                    />
-                  </div>
+                  <TextInput
+                    ref={addRef}
+                    value={addValue}
+                    onChange={(e) => setAddValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") addItem();
+                      if (e.key === "Escape") setAdding(false);
+                    }}
+                    placeholder={addType === "hymn" ? "Número do hino (ex.: 15)" : addType === "verse" ? "Referência (ex.: João 3:16)" : "Ex.: Palavra do Pr. André"}
+                  />
                 )}
-
-                {addError && <p className="text-[11px] text-danger">{addError}</p>}
-
-                <div className="flex gap-1.5">
-                  <button onClick={() => setIsAddingItem(false)} className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition ${chipClass}`}>
+                {addError && <p className="m-0 text-body-sm text-danger">{addError}</p>}
+                <div className="flex justify-end gap-2">
+                  <Button variant="ghost" onClick={() => setAdding(false)}>
                     Cancelar
-                  </button>
-                  <button onClick={handleAddOrderItem} className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-primary text-white hover:bg-primary-dark transition">
+                  </Button>
+                  <Button variant="primary" onClick={addItem}>
                     Adicionar
-                  </button>
+                  </Button>
                 </div>
               </div>
-            ) : (
+            )}
+          </Card>
+
+          <aside className="flex-[1_1_300px] min-w-0 flex flex-col gap-4">
+            {lastBook && last && (
               <button
-                onClick={openAddItem}
-                className={`flex items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-xs font-medium transition ${mutedClass} ${theme === "dark" ? "border-dark-border2 hover:border-primary/50" : "border-light-border2 hover:border-primary/50"}`}
+                type="button"
+                onClick={() => navigate(`/chapter/${last.book}/${last.chapter}`)}
+                className="flex flex-col gap-2.5 p-5 rounded-lg bg-surface-raised border border-border shadow-sm text-left text-fg hover:border-border-strong"
               >
-                <Plus size={12} weight="bold" />
-                Adicionar item
+                <span className="overline">Continuar de onde parou</span>
+                <span className="flex items-center gap-3">
+                  <IconTile icon={BookOpen} tone="accent" />
+                  <span className="flex-1 flex flex-col">
+                    <span className="text-title-sm">
+                      {lastBook.name} {last.chapter}
+                    </span>
+                    <span className="text-body-sm text-fg-muted">Bíblia{currentVersion ? ` · ${currentVersion.abbreviation}` : ""}</span>
+                  </span>
+                  <ChevronRight size={20} className="text-fg-muted" />
+                </span>
               </button>
             )}
 
-            {queueMsg && <p className="text-[11px] text-warning text-center">{queueMsg}</p>}
-            <button onClick={handleBuildLiveQueue} className="w-full px-4 py-2.5 rounded-lg text-sm font-semibold bg-primary text-white hover:bg-primary-dark transition flex items-center justify-center gap-2">
-              <ListPlus size={15} />
-              Montar fila ao vivo
-            </button>
-          </div>
+            <Card className="px-3 pt-4 pb-2">
+              <h2 className="m-0 mx-2 mb-1 text-title-sm text-fg">Recentes</h2>
+              {recent.length === 0 ? (
+                <p className="m-0 mx-2 mb-2 text-body-sm text-fg-muted">O que você apresentar vai aparecer aqui.</p>
+              ) : (
+                recent.map((r) => {
+                  const Icon = RECENT_ICON[r.type];
+                  return (
+                    <button key={r.id} type="button" onClick={() => navigate(r.href)} className="w-full flex items-center gap-3 min-h-12 px-2 py-1 rounded-md text-left text-fg hover:bg-surface-hover">
+                      <Icon size={20} strokeWidth={1.75} className="text-fg-muted shrink-0" />
+                      <span className="flex-1 min-w-0 flex flex-col">
+                        <span className="text-label font-medium truncate">{r.title}</span>
+                        <span className="text-caption text-fg-muted truncate">
+                          {r.subtitle} · {formatRelative(r.timestamp)}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </Card>
+
+            <section className="px-5 py-4 rounded-lg bg-surface-raised border border-border flex items-center gap-3">
+              <IconTile icon={presentationActive ? MonitorCheck : MonitorOff} tone={presentationActive ? "success" : "neutral"} />
+              <span className="flex-1 min-w-0 flex flex-col">
+                <span className={cn("text-label", presentationActive ? "text-success" : "text-fg")}>{presentationActive ? "Tela 2 aberta" : "Tela 2 fechada"}</span>
+                <span className="text-body-sm text-fg-muted">{presentationActive ? "Arraste a janela para o projetor" : "Abra a janela de projeção"}</span>
+              </span>
+              <Button variant="secondary" onClick={openPresentation}>
+                {presentationActive ? "Focar" : "Abrir"}
+              </Button>
+            </section>
+          </aside>
         </div>
       </div>
     </div>

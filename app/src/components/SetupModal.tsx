@@ -1,5 +1,8 @@
 import { useRef, useState, ChangeEvent } from "react";
-import { X } from "@phosphor-icons/react";
+import { ImagePlus, Upload } from "lucide-react";
+import { Button, Field, Modal, Notice, TextInput } from "./ui";
+import { PlanHint } from "./PlanHint";
+import { minPlanFor } from "../lib/plans";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { useApp } from "../context/AppContext";
@@ -10,7 +13,7 @@ interface Props {
 
 export default function SetupModal({ onClose }: Props) {
   const { session } = useAuth();
-  const { profile, refreshProfile } = useApp();
+  const { profile, refreshProfile, plan } = useApp();
   const [churchName, setChurchName] = useState(profile?.church_name ?? "");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -64,68 +67,65 @@ export default function SetupModal({ onClose }: Props) {
     : null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="relative bg-dark-surface border border-dark-border rounded-2xl p-8 w-full max-w-md shadow-window">
-        {onClose && (
-          <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 rounded-lg grid place-items-center text-dark-text-muted hover:bg-dark-card hover:text-dark-text-primary transition-colors">
-            <X size={16} />
-          </button>
+    <Modal
+      title="Dados da igreja"
+      description="Personalize o app para a sua igreja. Dá para alterar depois pelo avatar na barra lateral."
+      onClose={onClose}
+      width={460}
+      footer={
+        <>
+          {onClose && (
+            <Button variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+          )}
+          <Button onClick={handleSave} loading={saving} disabled={!churchName.trim() || saving}>
+            {saving ? "Salvando…" : onClose ? "Salvar" : "Confirmar e entrar"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-5 pt-2">
+        {!plan.churchLogo && (
+          <PlanHint>Logo e nome da igreja na Tela 2 a partir do plano {minPlanFor((p) => p.churchLogo).name}.</PlanHint>
         )}
-
-        <div className="text-center mb-6">
-          <span className="text-4xl mb-3 block">⛪</span>
-          <h2 className="text-dark-text-primary text-xl font-bold">Dados da igreja</h2>
-          <p className="text-dark-text-muted text-sm mt-1">Personalize o app para sua igreja</p>
-        </div>
-
-        <div className="mb-5">
-          <label className="text-dark-text-muted text-xs uppercase tracking-wider block mb-2">Logo da Igreja</label>
-          <div className="flex items-center gap-3">
-            <div
-              className="w-16 h-16 rounded-xl border-2 border-dashed border-dark-border2 flex items-center justify-center bg-dark-bg shrink-0 overflow-hidden cursor-pointer hover:border-primary transition-colors"
+        <div className={`flex flex-col gap-1.5 ${plan.churchLogo ? "" : "opacity-50 pointer-events-none"}`} aria-disabled={!plan.churchLogo}>
+          <span className="text-body-sm font-semibold text-fg">Logo da igreja</span>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
               onClick={pickLogo}
+              aria-label="Escolher logo"
+              className="w-[72px] h-[72px] rounded-lg border border-dashed border-border-strong bg-surface-sunken grid place-items-center shrink-0 overflow-hidden text-fg-subtle hover:border-brand hover:text-brand transition-colors"
             >
               {logoPreview || currentLogoUrl ? (
-                <img src={logoPreview || currentLogoUrl || ""} alt="logo" className="w-full h-full object-contain" />
+                <img src={logoPreview || currentLogoUrl || ""} alt="Logo da igreja" className="w-full h-full object-contain" />
               ) : (
-                <span className="text-2xl">🖼</span>
+                <ImagePlus size={24} strokeWidth={1.75} />
               )}
-            </div>
-            <div>
-              <button onClick={pickLogo} className="bg-dark-bg border border-dark-border2 hover:border-primary text-dark-text-secondary text-sm px-4 py-2 rounded-lg transition-colors block mb-1">
+            </button>
+            <div className="flex flex-col gap-1">
+              <Button variant="secondary" size="sm" icon={Upload} onClick={pickLogo} className="self-start">
                 Escolher imagem
-              </button>
-              <p className="text-dark-text-muted text-xs">PNG, JPG ou WebP</p>
+              </Button>
+              <span className="text-caption text-fg-muted">PNG, JPG ou WebP</span>
             </div>
             <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleFileChange} className="hidden" />
           </div>
         </div>
 
-        <div className="mb-4">
-          <label className="text-dark-text-muted text-xs uppercase tracking-wider block mb-2">Nome da Igreja *</label>
-          <input
-            type="text"
+        <Field label="Nome da igreja">
+          <TextInput
             value={churchName}
             onChange={(e) => setChurchName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSave()}
             placeholder="Ex: Igreja Batista Central"
-            className="w-full bg-dark-bg border border-dark-border2 focus:border-primary rounded-lg px-4 py-3 text-dark-text-primary placeholder-dark-text-muted outline-none text-sm transition-colors"
             autoFocus
           />
-        </div>
+        </Field>
 
-        {error && <p className="text-danger text-xs mb-4 text-center">{error}</p>}
-
-        <button
-          onClick={handleSave}
-          disabled={!churchName.trim() || saving}
-          className="w-full bg-primary hover:bg-primary-dark disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-xl transition-colors"
-        >
-          {saving ? "Salvando..." : "Confirmar e entrar"}
-        </button>
-
-        <p className="text-dark-text-muted text-xs text-center mt-4">Você pode alterar estas informações depois pelo ícone de engrenagem.</p>
+        {error && <Notice tone="danger">{error}</Notice>}
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -1,102 +1,79 @@
 import { ReactNode } from "react";
-import logoFull from "../assets/logo-full.png";
-import logoMark from "../assets/logo-mark.png";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "../context/ThemeContext";
+import { IconButton } from "./ui";
 
 interface Props {
   title: string;
   subtitle: string;
   children: ReactNode;
   footer?: ReactNode;
+  icon?: ReactNode;
 }
 
-export function AuthLayout({ title, subtitle, children, footer }: Props) {
+function Wordmark({ onDark }: { onDark?: boolean }) {
   return (
-    <div className="fixed inset-0 flex bg-dark-bg text-dark-text-primary overflow-y-auto">
-      {/* Painel de marca — split screen, some no mobile */}
-      <div className="hidden lg:flex relative w-[44%] shrink-0 flex-col justify-between overflow-hidden bg-dark-bg-secondary px-14 py-12">
+    <div className={`flex items-baseline gap-1.5 font-serif font-semibold text-[26px] leading-none ${onDark ? "text-white" : "text-fg"}`}>
+      Verbo
+      <span className={`font-sans font-bold text-[11px] tracking-[0.1em] uppercase ${onDark ? "text-white/70" : "text-brand"}`}>Bíblia</span>
+    </div>
+  );
+}
+
+export function AuthLayout({ title, subtitle, children, footer, icon }: Props) {
+  const { theme, toggleTheme } = useTheme();
+  return (
+    <div className="fixed inset-0 flex bg-bg text-fg overflow-y-auto">
+      {/* Painel de marca: some em telas estreitas */}
+      <aside className="hidden lg:flex relative w-[44%] shrink-0 flex-col justify-between overflow-hidden bg-[#1b2170] text-white px-14 py-12">
         <div
+          aria-hidden
           className="absolute inset-0"
           style={{
             backgroundImage: `
-              radial-gradient(680px 520px at 15% 15%, rgba(122,22,34,0.28), transparent 60%),
-              radial-gradient(520px 420px at 85% 85%, rgba(122,22,34,0.14), transparent 65%),
-              linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)
+              radial-gradient(700px 520px at 12% 10%, rgba(142,152,255,0.35), transparent 60%),
+              radial-gradient(520px 420px at 90% 95%, rgba(201,179,126,0.22), transparent 65%)
             `,
-            backgroundSize: "100% 100%, 100% 100%, 56px 56px, 56px 56px",
           }}
         />
-        <div
-          className="absolute -left-24 -bottom-24 w-72 h-72 rounded-full opacity-40 blur-3xl"
-          style={{ background: "radial-gradient(circle, #7a1622, transparent 70%)" }}
-        />
-
-        <div className="relative flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-3">
-            <img src={logoMark} alt="" className="h-10 w-10 object-contain" />
-            <span className="text-base font-bold tracking-tight">Bíblia Verbo</span>
-          </div>
-          <div className="flex items-center gap-1.5 font-mono text-[10px] text-dark-text-muted">
-            <span className="w-1.5 h-1.5 rounded-full bg-dark-border2" />
-            <span className="w-1.5 h-1.5 rounded-full bg-dark-border2" />
-            <span className="w-1.5 h-1.5 rounded-full bg-danger" />
-          </div>
-        </div>
-
         <div className="relative">
-          <div
-            className="w-10 h-10 rounded-xl grid place-items-center mb-8 text-primary-light"
-            style={{ background: "rgba(122,22,34,0.18)", border: "1px solid rgba(122,22,34,0.4)" }}
-          >
-            <span className="font-serif italic text-lg">“</span>
-          </div>
-          <p className="font-serif italic text-[26px] leading-[1.4] text-dark-text-primary max-w-md">
-            Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho.
-          </p>
-          <p className="mt-5 text-dark-text-muted text-xs font-mono uppercase tracking-[0.14em]">
-            Salmos 119:105
-          </p>
+          <Wordmark onDark />
         </div>
 
-        <div className="relative flex items-center gap-2 text-dark-text-muted text-[11px] font-mono uppercase tracking-[0.14em] opacity-70">
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary-light" />
-          feito pela <span className="text-dark-text-secondary font-semibold">123devs</span>
+        <figure className="relative m-0">
+          <blockquote className="m-0 font-serif text-[28px] leading-[1.45] max-w-md">
+            “Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho.”
+          </blockquote>
+          <figcaption className="mt-5 text-caption font-semibold uppercase tracking-[0.14em] text-[#e7d6a8]">Salmos 119:105</figcaption>
+        </figure>
+
+        <p className="relative m-0 text-caption text-white/60">
+          feito pela <span className="font-semibold text-[#ff8a3d]">123devs</span>
+        </p>
+      </aside>
+
+      {/* Formulário */}
+      <main className="relative flex-1 min-w-0 flex items-center justify-center px-6 py-12">
+        <div className="absolute top-4 right-4">
+          <IconButton icon={theme === "dark" ? Sun : Moon} label={theme === "dark" ? "Usar tema claro" : "Usar tema escuro"} onClick={toggleTheme} />
         </div>
-      </div>
 
-      {/* Painel do formulário */}
-      <div className="relative flex-1 min-w-0 flex items-center justify-center px-6 py-12">
-        <div
-          className="absolute inset-0 lg:hidden"
-          style={{
-            backgroundImage: `
-              radial-gradient(560px 420px at 50% 15%, rgba(122,22,34,0.14), transparent 70%),
-              linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)
-            `,
-            backgroundSize: "100% 100%, 64px 64px, 64px 64px",
-          }}
-        />
-
-        <div className="relative w-full max-w-sm">
-          <div className="flex flex-col items-center gap-3 mb-8 lg:hidden">
-            <div className="relative">
-              <div className="absolute inset-0 scale-150 rounded-full bg-primary/15 blur-2xl" />
-              <img src={logoFull} alt="" className="relative w-24 max-w-full object-contain" />
-            </div>
-            <span className="text-xl font-bold tracking-tight text-dark-text-primary">Bíblia Verbo</span>
+        <div className="w-full max-w-[380px]">
+          <div className="mb-10 lg:hidden">
+            <Wordmark />
           </div>
 
+          {icon && <div className="mb-5">{icon}</div>}
           <div className="mb-8">
-            <h1 className="text-dark-text-primary text-3xl font-black uppercase tracking-tight leading-none mb-2">{title}</h1>
-            <p className="text-dark-text-muted text-sm">{subtitle}</p>
+            <h1 className="m-0 mb-2 text-display text-fg">{title}</h1>
+            <p className="m-0 text-body text-fg-muted">{subtitle}</p>
           </div>
 
           {children}
 
-          {footer && <div className="mt-6">{footer}</div>}
+          {footer && <div className="mt-8">{footer}</div>}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

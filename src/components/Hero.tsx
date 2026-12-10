@@ -1,105 +1,125 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  ChatCircleText,
-  Lightning,
-  MonitorPlay,
-  PlayCircle,
-  ShieldCheck,
-} from "@phosphor-icons/react";
-import { checkoutUrl, demoUrl, featureStrip } from "../data/site";
-import { ProductMockup } from "./ProductMockup";
+import { CheckCircle, Play } from "@phosphor-icons/react";
+import { demoChapter, facts } from "../data/site";
+import { ProjectionPanel, Tela2 } from "./replica";
+import { BuyButton, GhostButton } from "./ui";
 
-const trust = [
-  { icon: ShieldCheck, color: "text-ok", label: "Garantia de 7 dias" },
-  { icon: Lightning, color: "text-gold", label: "Ativação imediata" },
-  { icon: ChatCircleText, color: "text-accent2", label: "Suporte em português" },
-];
+const ref = (n: number) => `${demoChapter.book} ${demoChapter.chapter}:${n}`.toUpperCase();
+const N = demoChapter.verses.length;
 
+/** Herói: o painel "Projeção" real em loop — Preview, Ir ao ar, Tela 2. */
 export function Hero() {
+  // tick par: o Preview avança; tick ímpar: "Ir ao ar".
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setTick((t) => (t + 1) % (N * 2)), 2000);
+    return () => window.clearInterval(id);
+  }, []);
+  const preview = Math.floor(tick / 2);
+  const program = tick % 2 === 1 ? preview : preview - 1;
+  const pressing = tick % 2 === 1;
+
   return (
-    <header className="relative overflow-hidden bg-navy">
-      {/* brilhos radiais roxo e dourado, como no design de referência */}
-      <div
-        aria-hidden
-        className="absolute inset-0 [background:radial-gradient(1100px_600px_at_78%_-8%,rgba(200,16,46,.32),transparent_60%),radial-gradient(700px_500px_at_8%_110%,rgba(201,154,63,.12),transparent_55%)]"
-      />
+    <section id="topo" className="dark relative overflow-hidden bg-bg pb-16 pt-28 md:pb-24 md:pt-36">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-48 left-1/2 h-[620px] w-[1100px] -translate-x-1/2 rounded-full bg-brand/20 blur-[140px]" />
+      </div>
 
-      <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 pb-14 pt-12 lg:grid-cols-[1.02fr_1.18fr] lg:gap-14 lg:px-10 lg:pb-20 lg:pt-16">
+      <div className="relative mx-auto max-w-[1200px] px-5 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto flex max-w-[860px] flex-col items-center text-center"
         >
-          <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-accent2">
-            <span className="inline-block h-[7px] w-[7px] rounded-full bg-accent2" />
-            Projeção bíblica · App para Windows
-          </p>
+          <a
+            href="#planos"
+            className="inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1.5 pl-1.5 pr-3.5 text-body-sm font-semibold text-fg-muted transition hover:bg-surface-hover"
+          >
+            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-overline uppercase text-brand">Novo</span>
+            Planos a partir de R$ 29,90/mês
+          </a>
 
-          <h1 className="mt-5 text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[52px]">
-            Apresente a Palavra com a{" "}
-            <span className="text-accent2">excelência</span> que ela merece.
+          <h1 className="mt-6 text-balance text-[40px] font-extrabold leading-[1.04] tracking-[-.03em] text-fg sm:text-[56px] lg:text-[68px]">
+            A <span className="font-serif font-medium italic text-accent">Palavra</span> na tela no momento em que o pastor lê.
           </h1>
 
-          <p className="mt-5 max-w-[540px] text-base leading-relaxed text-[#b9c0d0] md:text-lg">
-            Projete versículos, hinos da Harpa Cristã e apresentações da sua
-            igreja na TV ou no telão em segundos — com o modelo{" "}
-            <b className="text-white">Preview / Programa</b> de um switcher
-            profissional.
+          <p className="mt-6 max-w-[600px] text-pretty text-lg leading-relaxed text-fg-muted">
+            Bíblia, Harpa Cristã e apresentações na TV ou no telão. Você confere no Preview e manda ao ar com uma tecla.
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a
-              href={checkoutUrl}
-              className="inline-flex items-center justify-center gap-2 rounded-[11px] bg-gold px-7 py-4 text-base font-bold text-[#1a1406] shadow-btn-gold transition hover:-translate-y-px"
-            >
-              <MonitorPlay className="h-5 w-5" weight="fill" />
-              Quero na minha igreja
-            </a>
-            <a
-              href={demoUrl}
-              className="inline-flex items-center justify-center gap-2 rounded-[11px] border border-white/25 px-6 py-4 text-base font-bold text-white transition hover:-translate-y-px"
-            >
-              <PlayCircle className="h-5 w-5" />
-              Ver demonstração
-            </a>
+          <div className="mt-8 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+            <BuyButton href="#planos">Escolher meu plano</BuyButton>
+            <GhostButton href="#demo">
+              <Play className="h-5 w-5" weight="fill" />
+              Testar aqui mesmo
+            </GhostButton>
           </div>
 
-          <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2.5">
-            {trust.map((item) => (
-              <span
-                key={item.label}
-                className="inline-flex items-center gap-2 text-[13px] text-[#aeb6c6]"
-              >
-                <item.icon className={`h-[17px] w-[17px] ${item.color}`} weight="fill" />
-                {item.label}
-              </span>
+          <ul className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-body text-fg-subtle">
+            {["7 dias de garantia", "Cancele quando quiser", "Windows e navegador"].map((t) => (
+              <li key={t} className="flex items-center gap-1.5">
+                <CheckCircle className="h-[18px] w-[18px] text-success" weight="fill" />
+                {t}
+              </li>
             ))}
+          </ul>
+        </motion.div>
+
+        {/* O produto: Tela 2 (TV) + painel Projeção do operador, em loop. */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-14 grid items-start gap-5 md:grid-cols-[1fr_300px]"
+          aria-hidden
+        >
+          <div>
+            <div className="rounded-xl border border-border bg-surface-sunken p-2 shadow-lg">
+              <div className="overflow-hidden rounded-md">
+                <Tela2
+                  mode="content"
+                  theme="dark"
+                  text={program >= 0 ? demoChapter.verses[program] : undefined}
+                  reference={program >= 0 ? ref(program + 1) : undefined}
+                  churchName="Igreja Verbo da Vida"
+                  showLogo
+                />
+              </div>
+            </div>
+            <p className="mt-3 flex items-center justify-center gap-2 text-caption text-fg-subtle">
+              <span className="h-2 w-2 rounded-full bg-success" /> Tela 2 · o que a congregação vê na TV
+            </p>
+          </div>
+          <div className="hidden overflow-hidden rounded-lg border border-border shadow-lg md:block">
+            <ProjectionPanel
+              compact
+              theme="dark"
+              previewText={demoChapter.verses[preview]}
+              previewLabel={ref(preview + 1)}
+              programText={program >= 0 ? demoChapter.verses[program] : undefined}
+              programLabel={program >= 0 ? ref(program + 1) : undefined}
+              programMode="content"
+              index={preview}
+              total={N}
+              pressGoLive={pressing}
+            />
           </div>
         </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.12, duration: 0.55 }}
-        >
-          <ProductMockup />
-        </motion.div>
       </div>
 
-      {/* faixa de destaques */}
-      <div className="relative border-t border-white/10 bg-white/[.02]">
-        <div className="mx-auto grid max-w-[1180px] grid-cols-1 gap-3 px-5 py-4 min-[480px]:grid-cols-2 lg:flex lg:justify-between lg:gap-6 lg:px-10">
-          {featureStrip.map((item) => (
-            <span
-              key={item.label}
-              className="flex items-center gap-2 text-[13px] font-semibold text-[#c7cede]"
-            >
-              <item.icon className="h-4 w-4 shrink-0 text-accent2" weight="fill" />
-              {item.label}
-            </span>
+      <div className="relative mx-auto mt-14 max-w-[1200px] px-5 lg:px-8">
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
+          {facts.map((f) => (
+            <div key={f.label} className="bg-surface px-5 py-5 text-center md:py-6">
+              <dt className="sr-only">{f.label}</dt>
+              <dd className="text-3xl font-extrabold tracking-tight text-fg md:text-4xl">{f.value}</dd>
+              <dd className="mt-1 text-body-sm text-fg-subtle">{f.label}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
       </div>
-    </header>
+    </section>
   );
 }

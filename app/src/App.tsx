@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AppProvider, useApp } from "./context/AppContext";
@@ -9,23 +9,26 @@ import SetupModal from "./components/SetupModal";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
-import Home from "./pages/Home";
-import Bible from "./pages/Bible";
-import Chapter from "./pages/Chapter";
-import Search from "./pages/Search";
-import HymnDetail from "./pages/HymnDetail";
-import Launcher from "./pages/Launcher";
-import Presentation from "./pages/Presentation";
-import Admin from "./pages/Admin";
-import Seller from "./pages/Seller";
-import Folders from "./pages/Folders";
-import FolderDetail from "./pages/FolderDetail";
-import PresentationEditor from "./pages/PresentationEditor";
-import PresentationViewer from "./pages/PresentationViewer";
-import LiveQueue from "./pages/LiveQueue";
-import Settings from "./pages/Settings";
 import { getHymnEntryPath } from "./lib/lastHymn";
 import { SessionIdleWarning } from "./components/SessionIdleWarning";
+import { Spinner } from "./components/ui";
+
+// Cada tela vira um arquivo separado: o primeiro acesso baixa só o necessário.
+const Home = lazy(() => import("./pages/Home"));
+const Bible = lazy(() => import("./pages/Bible"));
+const Chapter = lazy(() => import("./pages/Chapter"));
+const Search = lazy(() => import("./pages/Search"));
+const HymnDetail = lazy(() => import("./pages/HymnDetail"));
+const Launcher = lazy(() => import("./pages/Launcher"));
+const Presentation = lazy(() => import("./pages/Presentation"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Seller = lazy(() => import("./pages/Seller"));
+const Folders = lazy(() => import("./pages/Folders"));
+const FolderDetail = lazy(() => import("./pages/FolderDetail"));
+const PresentationEditor = lazy(() => import("./pages/PresentationEditor"));
+const PresentationViewer = lazy(() => import("./pages/PresentationViewer"));
+const LiveQueue = lazy(() => import("./pages/LiveQueue"));
+const Settings = lazy(() => import("./pages/Settings"));
 
 function ShellApp() {
   const { profile, isAdmin, isSeller } = useApp();
@@ -41,6 +44,7 @@ function ShellApp() {
   return (
     <>
       <AppShell onOpenSettings={() => setShowSetup(true)}>
+        <Suspense fallback={<div className="flex-1 grid place-items-center"><Spinner /></div>}>
         <Routes>
           <Route path="/" element={homeTarget ? <Navigate to={homeTarget} replace /> : <Home />} />
           <Route path="/bible" element={<Bible />} />
@@ -59,6 +63,7 @@ function ShellApp() {
           <Route path="/seller" element={<Seller />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </AppShell>
 
       {(showSetup || needsSetup) && <SetupModal onClose={needsSetup ? undefined : () => setShowSetup(false)} />}
@@ -76,15 +81,18 @@ function AuthenticatedApp() {
 
   if (error) {
     return (
-      <div className="fixed inset-0 bg-dark-bg text-dark-text-primary flex items-center justify-center p-6">
-        <p className="text-danger text-sm text-center max-w-sm">{error}</p>
+      <div className="fixed inset-0 bg-bg text-fg flex items-center justify-center p-6">
+        <div className="max-w-sm text-center">
+          <p className="m-0 mb-2 text-title-sm">Não foi possível carregar</p>
+          <p className="m-0 text-body-sm text-danger">{error}</p>
+        </div>
       </div>
     );
   }
 
   return (
     <Routes>
-      <Route path="/presentation" element={<Presentation />} />
+      <Route path="/presentation" element={<Suspense fallback={<div className="fixed inset-0 bg-black" />}><Presentation /></Suspense>} />
       <Route path="/*" element={<ShellApp />} />
     </Routes>
   );

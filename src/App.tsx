@@ -1,33 +1,40 @@
-import { CTA } from "./components/CTA";
+import { MotionConfig } from "framer-motion";
 import { Comparison } from "./components/Comparison";
+import { Demo } from "./components/Demo";
 import { FAQ } from "./components/FAQ";
 import { Features } from "./components/Features";
+import { FinalCTA } from "./components/FinalCTA";
 import { Footer } from "./components/Footer";
 import { Hero } from "./components/Hero";
 import { Navbar } from "./components/Navbar";
-import { Personalization } from "./components/Personalization";
+import { Pains } from "./components/Pains";
 import { Pricing } from "./components/Pricing";
-import { Showcase } from "./components/Showcase";
-import { UseCases } from "./components/UseCases";
-import { Workflow } from "./components/Workflow";
+import { Steps } from "./components/Steps";
+import { StickyCTA } from "./components/StickyCTA";
+import { Testimonials } from "./components/Testimonials";
 
+// Ordem pensada para conversão: promessa → dor → como funciona → prova (demo) →
+// recursos → depoimentos → preço → objeções → chamada final.
 export default function App() {
   return (
-    <div className="min-h-screen bg-paper text-body">
-      <Navbar />
-      <main>
-        <Hero />
-        <Features />
-        <Workflow />
-        <Personalization />
-        <Showcase />
-        <UseCases />
-        <Comparison />
-        <Pricing />
-        <FAQ />
-        <CTA />
-      </main>
-      <Footer />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-paper text-body">
+        <Navbar />
+        <main>
+          <Hero />
+          <Pains />
+          <Steps />
+          <Demo />
+          <Features />
+          <Testimonials />
+          <Pricing />
+          <Comparison />
+          <FAQ />
+          <FinalCTA />
+        </main>
+        <Footer />
+        <StickyCTA />
+      </div>
+    </MotionConfig>
   );
 }

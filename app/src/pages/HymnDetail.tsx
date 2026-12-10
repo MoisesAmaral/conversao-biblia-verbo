@@ -1,197 +1,146 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Broadcast, MagnifyingGlass } from "@phosphor-icons/react";
-import { useTheme } from "../context/ThemeContext";
-import { useApp } from "../context/AppContext";
+import { Music, Search } from "lucide-react";
 import { HYMNS, getHymnSlides, searchHymns, Hymn } from "../lib/hymns";
 import { setLastHymn } from "../lib/lastHymn";
-import { PresenterPanel } from "../components/PresenterPanel";
+import { PresenterPanel } from "../components/projection";
 import { usePresentableList } from "../hooks/usePresentableList";
+import { usePresenterControls } from "../hooks/usePresenterControls";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { addRecent } from "../lib/recent";
-import { presentationBus } from "../lib/presentationBus";
 import { Slide } from "../types";
-
-type ThemeKey = "dark" | "light" | "blue" | "sepia";
+import { cn, EmptyState, Input, LiveBadge, PreviewBadge } from "../components/ui";
 
 export default function HymnDetail() {
   const { number } = useParams<{ number: string }>();
-  const { theme: appTheme } = useTheme();
   const navigate = useNavigate();
-  const { presentationActive, openPresentation: openPresentationWindow, closePresentation, toggleFullscreen } = useApp();
+  const { panelProps, setProgramMode } = usePresenterControls();
 
   const [hymn, setHymn] = useState<Hymn | null>(null);
   const [slides, setSlides] = useState<Slide[]>([]);
-  const [fontSize, setFontSize] = useState(48);
-  const [presentationTheme, setPresentationTheme] = useState<ThemeKey>("dark");
-  const [programMode, setProgramMode] = useState<"content" | "black" | "logo">("content");
   const [rawQuery, setRawQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(rawQuery, 250);
-
+  const query = useDebouncedValue(rawQuery, 250);
   const hymnNum = parseInt(number || "0", 10);
 
   useEffect(() => {
     const found = HYMNS.find((h) => h.number === hymnNum);
+    setHymn(found ?? null);
+    setSlides(found ? getHymnSlides(found) : []);
     if (found) {
-      setHymn(found);
-      setSlides(getHymnSlides(found));
       setLastHymn(found.number);
-      addRecent({
-        id: `hymn-${found.number}`,
-        type: "hymn",
-        title: `Harpa ${found.number} — ${found.title}`,
-        subtitle: "Harpa Cristã",
-        href: `/hymns/${found.number}`,
-      });
+      addRecent({ id: `hymn-${found.number}`, type: "hymn", title: `${found.number} · ${found.title}`, subtitle: "Harpa Cristã", href: `/hymns/${found.number}` });
     }
   }, [hymnNum]);
 
-  const { previewIdx, programIdx, isLive, setPreview, goLive, previewPrev, previewNext } = usePresentableList(slides, (slide) => ({
+  const { previewIdx, programIdx, isLive, setPreview, goLive, previewPrev, previewNext, reset } = usePresentableList(slides, (slide) => ({
     text: slide.text,
-    reference: slide.label || `Hino ${hymn?.number}`,
+    reference: slide.label ? `${hymn?.number} · ${slide.label}` : `Hino ${hymn?.number}`,
     bookName: hymn?.title || "",
     chapter: 0,
     verseNumber: 0,
   }));
 
+  useEffect(() => reset(), [hymnNum, reset]);
+  const handleGoLive = () => {
+    goLive();
+    setProgramMode("content");
+  };
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.code === "Space" && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
-        e.preventDefault();
-        goLive();
-      }
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.code === "Space" || e.key === "Enter") (e.preventDefault(), handleGoLive());
+      else if (e.key === "ArrowDown" || e.key === "ArrowRight") (e.preventDefault(), previewNext());
+      else if (e.key === "ArrowUp" || e.key === "ArrowLeft") (e.preventDefault(), previewPrev());
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [goLive]);
+  });
 
-  useEffect(() => {
-    if (programIdx !== null) setProgramMode("content");
-  }, [programIdx]);
-
-  const sendCommand = presentationBus.sendCommand.bind(presentationBus);
-  const handleOpenPresentation = () => (presentationActive ? closePresentation() : openPresentationWindow());
-  const handleClear = () => { sendCommand({ type: "clear" }); setProgramMode("logo"); };
-  const handleBlack = () => { sendCommand({ type: "black" }); setProgramMode("black"); };
-  const handleThemeChange = (t: ThemeKey) => { setPresentationTheme(t); sendCommand({ type: "theme", value: t }); };
-  const handleFontSizeChange = (size: number) => { setFontSize(size); sendCommand({ type: "fontSize", value: size }); };
-  const handleToggleFullscreen = toggleFullscreen;
-
-  const results = useMemo(() => (!debouncedQuery.trim() ? HYMNS : searchHymns(debouncedQuery)), [debouncedQuery]);
-
-  const mutedClass = appTheme === "dark" ? "text-dark-text-muted" : "text-light-text-muted";
-  const surfaceClass = appTheme === "dark" ? "bg-dark-surface border-dark-border" : "bg-light-surface border-light-border";
-  const textClass = appTheme === "dark" ? "text-dark-text-primary" : "text-light-text-primary";
-  const cardClass = appTheme === "dark" ? "border-dark-border" : "border-light-border";
-  const chipClass = appTheme === "dark" ? "bg-dark-card2 hover:bg-dark-border" : "bg-light-card2 hover:bg-light-border";
-  const inputClass = appTheme === "dark" ? "bg-dark-card border-dark-border" : "bg-light-card border-light-border";
-
+  const results = useMemo(() => (query.trim() ? searchHymns(query) : HYMNS), [query]);
   const previewSlide = slides[previewIdx];
   const programSlide = programIdx !== null ? slides[programIdx] : null;
 
   return (
     <div className="flex-1 min-h-0 flex">
-      <div className={`w-[272px] shrink-0 border-r ${surfaceClass} flex flex-col min-h-0`}>
-        <div className="p-3.5 border-b border-inherit flex flex-col gap-2.5">
-          <div className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 ${inputClass}`}>
-            <MagnifyingGlass size={14} className={mutedClass} />
-            <input value={rawQuery} onChange={(e) => setRawQuery(e.target.value)} placeholder="Número ou palavra do hino…" className="flex-1 min-w-0 bg-transparent outline-none text-xs" />
-          </div>
-          <p className={`text-[11px] ${mutedClass}`}>{debouncedQuery.trim() ? `${results.length} resultado${results.length !== 1 ? "s" : ""}` : `${HYMNS.length} hinos`}</p>
+      <section aria-label="Hinos" className="w-[300px] shrink-0 bg-surface border-r border-border flex flex-col min-h-0">
+        <div className="p-3 border-b border-border flex flex-col gap-2">
+          <Input icon={Search} aria-label="Buscar hino" placeholder="Número, título ou trecho" value={rawQuery} onChange={(e) => setRawQuery(e.target.value)} />
+          <p className="m-0 px-1 text-caption text-fg-muted">{query.trim() ? `${results.length} ${results.length === 1 ? "resultado" : "resultados"}` : `${HYMNS.length} hinos`}</p>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto p-2">
           {results.length === 0 ? (
-            <p className={`text-xs text-center py-6 ${mutedClass}`}>Nenhum hino encontrado</p>
+            <p className="text-center py-6 text-body-sm text-fg-muted">Nenhum hino encontrado.</p>
           ) : (
             results.map((h) => (
               <button
                 key={h.number}
+                type="button"
                 onClick={() => navigate(`/hymns/${h.number}`)}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition mb-0.5 ${
-                  h.number === hymnNum ? "bg-primary/15 border border-primary/50" : `border border-transparent ${appTheme === "dark" ? "hover:bg-dark-card" : "hover:bg-light-card2"}`
-                }`}
+                aria-current={h.number === hymnNum ? "page" : undefined}
+                className={cn("w-full flex items-center gap-2.5 h-10 px-2.5 rounded-sm text-left", h.number === hymnNum ? "bg-brand-soft text-brand" : "text-fg hover:bg-surface-hover")}
               >
-                <span className={`font-mono text-xs w-7 shrink-0 text-right ${h.number === hymnNum ? "text-primary font-bold" : mutedClass}`}>{h.number}</span>
-                <span className="text-[13px] font-medium truncate flex-1">{h.title}</span>
+                <span className={cn("w-8 shrink-0 text-right font-mono text-body-sm", h.number === hymnNum ? "font-semibold" : "text-fg-subtle")}>{h.number}</span>
+                <span className={cn("text-body-sm truncate", h.number === hymnNum ? "font-semibold" : "font-medium")}>{h.title}</span>
               </button>
             ))
           )}
         </div>
-      </div>
+      </section>
 
-      {!hymn ? (
-        <div className={`flex-1 flex items-center justify-center ${textClass}`}>Hino não encontrado</div>
-      ) : (
-        <div className="flex-1 flex flex-col min-w-0 min-h-0">
-          <div className={`flex items-center justify-between px-7 py-4 border-b ${cardClass} shrink-0`}>
-            <div className="flex items-baseline gap-3">
-              <span className="font-mono text-2xl font-bold text-primary">{hymn.number}</span>
-              <h1 className={`text-xl font-bold ${textClass}`}>{hymn.title}</h1>
-              <span className={`font-mono text-xs ${mutedClass}`}>{slides.length > 0 ? `${previewIdx + 1} de ${slides.length} slides` : "Nenhum slide"}</span>
-            </div>
-            <button
-              onClick={handleOpenPresentation}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-                presentationActive ? "bg-success/20 border border-success/30 text-success hover:bg-success/30" : "bg-primary/20 border border-primary/30 text-primary hover:bg-primary/30"
-              }`}
-            >
-              <Broadcast size={16} weight={presentationActive ? "fill" : "regular"} />
-              {presentationActive ? "Apresentando" : "Apresentar"}
-            </button>
+      <div className="flex-1 min-w-0 flex flex-col min-h-0">
+        {!hymn ? (
+          <div className="flex-1 grid place-items-center">
+            <EmptyState icon={Music} title="Hino não encontrado" description="Escolha um hino na lista." />
           </div>
-
-          <div className="flex-1 min-h-0 overflow-y-auto px-8 py-6">
-            {slides.length === 0 ? (
-              <p className={mutedClass}>Nenhum slide para este hino.</p>
-            ) : (
-              <div className="space-y-2.5">
+        ) : (
+          <div className="flex-1 min-h-0 overflow-y-auto px-8 pt-7 pb-16">
+            <div className="max-w-[760px] mx-auto">
+              <p className="m-0 overline">Harpa Cristã · hino {hymn.number}</p>
+              <h1 className="m-0 mt-0.5 mb-1 font-serif font-medium text-[36px] leading-[44px] text-fg">{hymn.title}</h1>
+              <p className="m-0 mb-5 text-body-sm text-fg-subtle">
+                {slides.length} slides · clique manda para o Preview · duplo clique ou Enter manda ao ar
+              </p>
+              <ol className="list-none m-0 p-0 flex flex-col gap-3.5">
                 {slides.map((slide, idx) => {
-                  const isProgram = idx === programIdx && presentationActive;
-                  const isPreview = idx === previewIdx;
+                  const isProgram = idx === programIdx && panelProps.presentationActive && panelProps.programMode === "content";
+                  const isPreview = idx === previewIdx && !isProgram;
+                  const chorus = slide.label === "Coro";
                   return (
-                    <button
+                    <li
                       key={slide.id}
                       onClick={() => setPreview(idx)}
-                      onDoubleClick={() => { setPreview(idx); goLive(); }}
-                      className={`w-full text-left p-4 rounded-xl border transition-all cursor-pointer ${
-                        isProgram ? "bg-danger/10 border-danger/50" : isPreview ? "bg-primary/15 border-primary/50" : `border-transparent ${appTheme === "dark" ? "hover:bg-dark-card" : "hover:bg-light-card2"}`
-                      }`}
+                      onDoubleClick={handleGoLive}
+                      className={cn(
+                        "relative py-3 px-4 rounded-md cursor-pointer select-none",
+                        isProgram ? "bg-live-soft ring-2 ring-inset ring-live" : isPreview ? "bg-preview-soft ring-1 ring-inset ring-preview" : "hover:bg-surface-hover",
+                        chorus && !isProgram && !isPreview && "border-l-0 bg-surface-sunken/60",
+                      )}
                     >
-                      <div className="flex items-center gap-2 mb-1.5">
-                        {slide.label && <span className="text-[10px] font-bold uppercase tracking-wider text-primary">{slide.label}</span>}
-                        {isProgram && <span className="text-[9px] font-bold uppercase tracking-wider text-danger">No ar</span>}
-                      </div>
-                      <p className={`text-sm leading-relaxed line-clamp-4 font-serif ${appTheme === "dark" ? "text-dark-text-secondary" : "text-light-text-secondary"}`}>{slide.text}</p>
-                    </button>
+                      <span className={cn("block mb-1 overline", isProgram ? "text-live" : isPreview ? "text-preview" : chorus ? "text-accent" : "")}>{slide.label}</span>
+                      <span className={cn("block font-serif text-scripture text-fg whitespace-pre-line", chorus && "italic")}>{slide.text}</span>
+                      {(isProgram || isPreview) && <span className="absolute -top-3 right-4">{isProgram ? <LiveBadge /> : <PreviewBadge />}</span>}
+                    </li>
                   );
                 })}
-              </div>
-            )}
+              </ol>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <PresenterPanel
-        previewLabel={previewSlide?.label || (previewSlide && hymn ? `Hino ${hymn.number}` : undefined)}
+        {...panelProps}
+        previewLabel={previewSlide ? (previewSlide.label ? `${hymn?.number} · ${previewSlide.label}` : `Hino ${hymn?.number}`).toUpperCase() : undefined}
         previewText={previewSlide?.text}
-        programLabel={programSlide?.label || (programSlide && hymn ? `Hino ${hymn.number}` : undefined)}
+        programLabel={programSlide ? (programSlide.label ? `${hymn?.number} · ${programSlide.label}` : `Hino ${hymn?.number}`).toUpperCase() : undefined}
         programText={programSlide?.text}
         isLive={isLive}
         previewIndex={previewIdx}
         total={slides.length}
-        presentationActive={presentationActive}
-        onOpenPresentation={handleOpenPresentation}
         onPrev={previewPrev}
         onNext={previewNext}
-        onGoLive={goLive}
-        onClear={handleClear}
-        onBlack={handleBlack}
-        programMode={programMode}
-        fontSize={fontSize}
-        onFontSizeChange={handleFontSizeChange}
-        theme={presentationTheme}
-        onThemeChange={handleThemeChange}
-        onToggleFullscreen={handleToggleFullscreen}
+        onGoLive={handleGoLive}
       />
     </div>
   );

@@ -3,19 +3,15 @@ import { useApp } from "../context/AppContext";
 import { supabase } from "../lib/supabase";
 import { presentationBus } from "../lib/presentationBus";
 import { PresentVerseData } from "../types";
-import logoMark from "../assets/logo-mark.png";
+import { PROJ_THEMES, ProjectionTheme } from "../components/projection";
 
-type Theme = "dark" | "light" | "blue" | "sepia";
-
-const THEME_STYLES: Record<Theme, { bg: string; text: string; ref: string }> = {
-  dark: { bg: "#000000", text: "#ffffff", ref: "#94a3b8" },
-  light: { bg: "#f8f8f0", text: "#1a1a1a", ref: "#555555" },
-  blue: { bg: "#0a1628", text: "#e0f0ff", ref: "#7eb8f7" },
-  sepia: { bg: "#1a0f00", text: "#f5ddb0", ref: "#c4a96a" },
-};
+type Theme = ProjectionTheme;
+const THEME_STYLES = PROJ_THEMES;
+const SERIF = 'Literata, Georgia, "Times New Roman", serif';
+const SANS = 'Figtree, system-ui, sans-serif';
 
 export default function Presentation() {
-  const { profile } = useApp();
+  const { profile, plan } = useApp();
 
   const [verse, setVerse] = useState<PresentVerseData | null>(null);
   const [fontSize, setFontSize] = useState(72);
@@ -28,8 +24,9 @@ export default function Presentation() {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const churchName = profile?.church_name ?? "";
-  const churchLogo = profile?.church_logo_path ? supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl : "";
+  // Logo e nome da igreja na Tela 2: planos Videira e Cedro.
+  const churchName = plan.churchLogo ? profile?.church_name ?? "" : "";
+  const churchLogo = plan.churchLogo && profile?.church_logo_path ? supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl : "";
   const safeMargins = profile?.safe_margins ?? true;
   const autoFitFont = profile?.auto_fit_font ?? true;
   const transitionMode = profile?.transition ?? "fade";
@@ -64,6 +61,7 @@ export default function Presentation() {
         if (msg.cmd.type === "fontSize") setFontSize(msg.cmd.value);
         if (msg.cmd.type === "clear") { setVisible(false); setBlackout(false); }
         if (msg.cmd.type === "black") { setVisible(false); setBlackout(true); }
+        if (msg.cmd.type === "close") window.close();
       }
     });
   }, []);
@@ -98,7 +96,8 @@ export default function Presentation() {
     return () => cancelAnimationFrame(raf);
   }, [autoFitFont, visible, blackout, verse?.text, verse?.title, fontSize]);
 
-  const t = THEME_STYLES[theme];
+  // Temas fora do plano caem no Escuro.
+  const t = THEME_STYLES[plan.themes.includes(theme) ? theme : "dark"];
   const isCustomSlide = visible && !!verse?.background;
   const effectiveFontSize = fontSize * fitScale;
   const bgTransition = transitionMode === "fade" ? "background 0.4s ease" : "none";
@@ -133,22 +132,22 @@ export default function Presentation() {
           }}
         >
           {verse.title && (
-            <p style={{ color: verse.titleColor || "#ffffff", fontSize: `${effectiveFontSize}px`, lineHeight: 1.2, fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, letterSpacing: "-0.01em", margin: "0 0 3vh", whiteSpace: "pre-line" }}>
+            <p style={{ color: verse.titleColor || "#ffffff", fontSize: `${effectiveFontSize}px`, lineHeight: 1.2, fontFamily: SANS, fontWeight: 800, letterSpacing: "-0.01em", margin: "0 0 3vh", whiteSpace: "pre-line" }}>
               {verse.title}
             </p>
           )}
           {verse.text && (
-            <p style={{ color: verse.titleColor || "#ffffff", opacity: 0.85, fontSize: `${Math.round(effectiveFontSize * 0.5)}px`, lineHeight: 1.5, fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 500, whiteSpace: "pre-line", margin: 0 }}>
+            <p style={{ color: verse.titleColor || "#ffffff", opacity: 0.85, fontSize: `${Math.round(effectiveFontSize * 0.5)}px`, lineHeight: 1.5, fontFamily: SANS, fontWeight: 500, whiteSpace: "pre-line", margin: 0 }}>
               {verse.text}
             </p>
           )}
         </div>
       ) : visible && verse ? (
         <div key={animKey} ref={contentRef} style={{ textAlign: "center", maxWidth: "90vw", animation: contentAnimation }}>
-          <p style={{ color: t.text, fontSize: `${effectiveFontSize}px`, lineHeight: 1.45, fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: "italic", fontWeight: 400, textShadow: theme === "dark" ? "0 2px 20px rgba(0,0,0,0.8)" : "none", marginBottom: "5vh", letterSpacing: "0.01em", whiteSpace: "pre-line" }}>
+          <p style={{ color: t.text, fontSize: `${effectiveFontSize}px`, lineHeight: 1.45, fontFamily: SERIF, fontWeight: 400, textShadow: theme === "dark" ? "0 2px 20px rgba(0,0,0,0.8)" : "none", marginBottom: "5vh", letterSpacing: "0.01em", whiteSpace: "pre-line" }}>
             {verse.text}
           </p>
-          <p style={{ color: t.ref, fontSize: `${Math.round(effectiveFontSize * 0.38)}px`, fontFamily: "Inter, system-ui, sans-serif", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+          <p style={{ color: t.ref, fontSize: `${Math.round(effectiveFontSize * 0.38)}px`, fontFamily: SANS, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>
             {verse.reference}
           </p>
         </div>
@@ -157,23 +156,23 @@ export default function Presentation() {
           {churchLogo ? (
             <img src={churchLogo} alt="logo" style={{ width: "26vw", height: "26vw", objectFit: "contain", marginBottom: "1vh" }} />
           ) : (
-            <img src={logoMark} alt="Bíblia Verbo" style={{ width: "18vw", height: "18vw", objectFit: "contain", marginBottom: "1vh", opacity: 0.8 }} />
+            <p style={{ color: t.text, fontFamily: SERIF, fontWeight: 600, fontSize: "9vw", lineHeight: 1, margin: "0 0 1vh", opacity: 0.9 }}>Verbo</p>
           )}
 
           {churchName && (
-            <p style={{ color: t.text, fontSize: "3.5vw", fontFamily: "Inter, system-ui, sans-serif", fontWeight: 700, letterSpacing: "0.04em", opacity: 0.9, margin: 0 }}>
+            <p style={{ color: t.text, fontSize: "3.5vw", fontFamily: SANS, fontWeight: 700, letterSpacing: "0.04em", opacity: 0.9, margin: 0 }}>
               {churchName}
             </p>
           )}
 
           <div style={{ width: "6vw", height: "2px", background: t.ref, opacity: 0.4, borderRadius: "2px" }} />
 
-          <p style={{ color: t.text, fontSize: "1.8vw", fontFamily: "Georgia, serif", fontStyle: "italic", opacity: 0.5, margin: 0 }}>
+          <p style={{ color: t.text, fontSize: "1.8vw", fontFamily: SERIF, opacity: 0.5, margin: 0 }}>
             Bíblia Verbo
           </p>
 
           <p style={{ display: "flex", alignItems: "center", gap: "0.5vw", color: t.text, fontSize: "0.75vw", fontFamily: '"JetBrains Mono", ui-monospace, monospace', textTransform: "uppercase", letterSpacing: "0.14em", opacity: 0.3, margin: "0.4vh 0 0" }}>
-            <span style={{ display: "inline-block", width: "0.8vw", height: "0.8vw", borderRadius: "50%", background: "#c8102e" }} />
+            <span style={{ display: "inline-block", width: "0.8vw", height: "0.8vw", borderRadius: "50%", background: "#ff8a3d" }} />
             feito pela 123devs
           </p>
         </div>

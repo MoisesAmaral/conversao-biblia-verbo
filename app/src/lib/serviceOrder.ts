@@ -1,3 +1,5 @@
+import { syncToCloud } from "./cloudPrefs";
+
 export type ServiceItemType = "hymn" | "verse" | "presentation" | "message" | "other";
 
 export type ServiceItemRef =
@@ -28,4 +30,5 @@ export function saveServiceOrder(items: ServiceOrderItem[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(items));
   } catch {}
+  syncToCloud("service_order", items);
 }

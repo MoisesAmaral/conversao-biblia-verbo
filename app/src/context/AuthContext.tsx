@@ -2,6 +2,13 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { claimSession, heartbeatSession, releaseSession } from "../lib/sessionGuard";
+import { presentationBus } from "../lib/presentationBus";
+
+/** Sem mexer no app por este tempo (e sem Tela 2 aberta), a conta sai. */
+const IDLE_LOGOUT_MS = 60 * 60_000;
+const IDLE_WARNING_MS = 55 * 60_000;
+/** Presença no banco expira em 5 min; renovamos bem antes disso. */
+const HEARTBEAT_EVERY_MS = 60_000;
 
 export interface SessionBlock {
   deviceLabel: string | null;
@@ -77,7 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Fechar a aba não é um evento confiável para liberar uma sessão (e uma aba
   // pode fechar enquanto outra da mesma conta continua em uso). Por isso a
-  // presença é renovada só enquanto há atividade e expira no banco após 5 min.
+  // presença é renovada enquanto há atividade e expira no banco após 5 min.
+  //
+  // Durante o culto ninguém mexe no computador por muito tempo (pregação): com a
+  // Tela 2 aberta a sessão é mantida viva o tempo todo, e sem ela a conta só sai
+  // depois de 1 hora parada. A própria Tela 2 (/presentation) não conta
+  // inatividade nem mostra aviso — ela fica no projetor, ninguém clica nela.
   useEffect(() => {
     if (!session) {
       setIdleWarning(false);
@@ -88,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // falharia no primeiro toque de tecla e deslogaria a pessoa no meio da troca
     // de senha ("Auth session missing!"). A reivindicação acontece ao salvar.
     if (window.location.pathname === "/reset-password") return;
+    if (window.location.pathname === "/presentation") return;
 
     let disposed = false;
     const signOutInactive = async () => {
@@ -101,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (disposed) return;
       lastActivityAt.current = Date.now();
       setIdleWarning(false);
-      if (lastActivityAt.current - lastHeartbeatAt.current < 30_000) return;
+      if (lastActivityAt.current - lastHeartbeatAt.current < HEARTBEAT_EVERY_MS) return;
       lastHeartbeatAt.current = lastActivityAt.current;
       if (!(await heartbeatSession())) await signOutInactive();
     };
@@ -110,10 +123,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     events.forEach((event) => window.addEventListener(event, onActivity, { passive: true }));
 
     const timer = window.setInterval(() => {
-      const idleFor = Date.now() - lastActivityAt.current;
-      if (idleFor >= 5 * 60_000) {
+      const now = Date.now();
+      // Projetando: conta como atividade e renova a presença sozinho.
+      if (presentationBus.isOpen) {
+        lastActivityAt.current = now;
+        setIdleWarning(false);
+        if (now - lastHeartbeatAt.current >= HEARTBEAT_EVERY_MS) {
+          lastHeartbeatAt.current = now;
+          void heartbeatSession().then((ok) => { if (!ok) void signOutInactive(); });
+        }
+        return;
+      }
+      const idleFor = now - lastActivityAt.current;
+      if (idleFor >= IDLE_LOGOUT_MS) {
         void signOutInactive();
-      } else if (idleFor >= 4 * 60_000) {
+      } else if (idleFor >= IDLE_WARNING_MS) {
         setIdleWarning(true);
       }
     }, 10_000);

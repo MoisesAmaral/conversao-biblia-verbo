@@ -1,42 +1,66 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 
-type Theme = "dark" | "light";
+/** O que o usuário escolheu. */
+export type ThemeMode = "light" | "dark" | "system";
+/** O tema efetivamente aplicado. */
+export type Theme = "light" | "dark";
 
 interface ThemeContextType {
+  /** Tema aplicado agora (já resolve "system"). */
   theme: Theme;
+  mode: ThemeMode;
+  setMode: (mode: ThemeMode) => void;
+  /** Alterna entre claro e escuro (sai de "system"). */
   toggleTheme: () => void;
-  setTheme: (theme: Theme) => void;
 }
 
+const STORAGE_KEY = "theme-mode";
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-function applyTheme(theme: Theme) {
-  const root = document.documentElement;
-  if (theme === "dark") {
-    root.classList.add("dark");
-    root.style.colorScheme = "dark";
-  } else {
-    root.classList.remove("dark");
-    root.style.colorScheme = "light";
-  }
-  localStorage.setItem("theme", theme);
+function systemPrefersDark() {
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+}
+
+function readMode(): ThemeMode {
+  const stored = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("theme");
+  return stored === "light" || stored === "dark" || stored === "system" ? stored : "system";
+}
+
+function resolve(mode: ThemeMode): Theme {
+  return mode === "system" ? (systemPrefersDark() ? "dark" : "light") : mode;
+}
+
+// A troca de tema é só a classe .dark no <html>: os tokens em styles/tokens.css
+// fazem o resto. O index.html aplica a mesma regra antes da primeira pintura.
+function apply(theme: Theme) {
+  document.documentElement.classList.toggle("dark", theme === "dark");
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  // Lido de forma síncrona no estado inicial (SPA pura, sem SSR) — assim o Provider
-  // já entrega o valor real desde o primeiro render, sem precisar de um "mounted"
-  // gate que deixaria qualquer useTheme() antes do primeiro efeito quebrar.
-  const [theme, setThemeState] = useState<Theme>(() => {
-    const stored = localStorage.getItem("theme");
-    return stored === "light" ? "light" : "dark";
-  });
+  const [mode, setModeState] = useState<ThemeMode>(readMode);
+  const [theme, setTheme] = useState<Theme>(() => resolve(readMode()));
 
-  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    const next = resolve(mode);
+    setTheme(next);
+    apply(next);
+    localStorage.setItem(STORAGE_KEY, mode);
 
-  const setTheme = (newTheme: Theme) => setThemeState(newTheme);
-  const toggleTheme = () => setThemeState((t) => (t === "dark" ? "light" : "dark"));
+    if (mode !== "system") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => {
+      const t = mq.matches ? "dark" : "light";
+      setTheme(t);
+      apply(t);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [mode]);
 
-  return <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>{children}</ThemeContext.Provider>;
+  const setMode = useCallback((m: ThemeMode) => setModeState(m), []);
+  const toggleTheme = useCallback(() => setModeState(resolve(readMode()) === "dark" ? "light" : "dark"), []);
+
+  return <ThemeContext.Provider value={{ theme, mode, setMode, toggleTheme }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextType {

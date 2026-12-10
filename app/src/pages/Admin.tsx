@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useState } from "react";
-import { CheckCircle, XCircle, Users, ShoppingCart, TrendUp, UserPlus, X } from "@phosphor-icons/react";
+import { CircleCheck, CircleX, Users, ShoppingCart, TrendingUp, UserPlus, ShieldAlert, Wallet } from "lucide-react";
+import { PLAN_ORDER, PLANS, PlanId } from "../lib/plans";
+import type { LucideIcon } from "lucide-react";
+import { Button, Card, EmptyState, Field, IconTile, Modal, Notice, Page, PageHeader, Pill, Segmented, Spinner, TextInput } from "../components/ui";
 import { supabase } from "../lib/supabase";
-import { useTheme } from "../context/ThemeContext";
 
 interface Metrics {
   total_purchases: number;
@@ -9,7 +11,14 @@ interface Metrics {
   active_accounts: number;
   inactive_accounts: number;
   purchases_last_30d: number;
+  plans?: Partial<Record<PlanId, number>>;
+  webhook_failures?: number;
 }
+
+interface WebhookFailure { id: string; received_at: string; event: string | null; email: string | null; transaction_id: string | null; error: string; }
+
+const PRICE_NUM: Record<PlanId, number> = { semente: 29.9, videira: 49.9, cedro: 89.9 };
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 interface Account {
   id: string;
@@ -18,6 +27,9 @@ interface Account {
   created_at: string;
   is_active: boolean;
   role: string;
+  plan?: PlanId;
+  subscription_status?: string | null;
+  access_until?: string | null;
   session_device_label: string | null;
   session_claimed_at: string | null;
 }
@@ -32,19 +44,34 @@ interface Purchase {
 }
 interface Seller { id: string; display_name: string; email: string | null; is_active: boolean; created_at: string; links: number; leads: number; approved_sales: number; }
 
+const TH = "px-4 py-3 text-left text-overline font-bold uppercase tracking-[0.08em] text-fg-subtle";
+const TD = "px-4 py-3 align-middle";
+
+export function StatCard({ label, value, icon, tone }: { label: string; value: number; icon: LucideIcon; tone: "brand" | "accent" | "success" | "danger" | "info" | "warning" }) {
+  return (
+    <Card className="p-4 flex flex-col gap-3">
+      <IconTile icon={icon} tone={tone} size={36} />
+      <div>
+        <div className="text-title-lg text-fg tabular-nums">{value}</div>
+        <div className="text-caption text-fg-muted">{label}</div>
+      </div>
+    </Card>
+  );
+}
+
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export default function Admin() {
-  const { theme } = useTheme();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [sellers, setSellers] = useState<Seller[]>([]);
-  const [tab, setTab] = useState<"accounts" | "purchases" | "sellers">("accounts");
+  const [tab, setTab] = useState<"accounts" | "purchases" | "sellers" | "failures">("accounts");
+  const [failures, setFailures] = useState<WebhookFailure[]>([]);
   const [showSellerModal, setShowSellerModal] = useState(false);
   const [sellerName, setSellerName] = useState("");
   const [sellerEmail, setSellerEmail] = useState("");
@@ -70,7 +97,22 @@ export default function Admin() {
     setAccounts(a.data.accounts as Account[]);
     setPurchases(p.data.purchases as Purchase[]);
     setSellers(s.data.sellers as Seller[]);
+    // Falhas do webhook: tabela nova (supabase-schema-planos.sql); se ainda não existir, fica vazio.
+    const f = await supabase.rpc("admin_list_webhook_failures");
+    setFailures(f.data?.ok ? (f.data.failures as WebhookFailure[]) : []);
     setLoading(false);
+  };
+
+  const changePlan = async (id: string, plan: PlanId) => {
+    const prev = accounts;
+    setAccounts((all) => all.map((a) => (a.id === id ? { ...a, plan } : a)));
+    const { data, error: err } = await supabase.rpc("admin_set_plan", { p_user_id: id, p_plan: plan });
+    if (err || !data?.ok) setAccounts(prev);
+  };
+
+  const resolveFailure = async (id: string) => {
+    const { data } = await supabase.rpc("admin_resolve_webhook_failure", { p_id: id });
+    if (data?.ok) setFailures((all) => all.filter((f) => f.id !== id));
   };
 
   const toggleSeller = async (id: string) => {
@@ -127,202 +169,273 @@ export default function Admin() {
     }
   };
 
-  const bgClass = theme === "dark" ? "bg-dark-bg text-dark-text-primary" : "bg-light-bg text-light-text-primary";
-  const cardClass = theme === "dark" ? "bg-dark-card border-dark-border" : "bg-light-card border-light-border";
-  const mutedClass = theme === "dark" ? "text-dark-text-muted" : "text-light-text-muted";
-  const rowBorder = theme === "dark" ? "border-dark-border" : "border-light-border";
-  const chipClass = theme === "dark" ? "bg-dark-card2 hover:bg-dark-border" : "bg-light-card2 hover:bg-light-border";
-
-  if (loading) return <div className={`flex-1 flex items-center justify-center ${bgClass}`}><p className={mutedClass}>Carregando...</p></div>;
+  if (loading) return <Page><Spinner /></Page>;
 
   if (error) {
     return (
-      <div className={`flex-1 flex items-center justify-center p-6 ${bgClass}`}>
-        <div className="text-center">
-          <p className="text-danger text-sm mb-2">{error}</p>
-          <p className={`text-xs ${mutedClass}`}>Sua conta precisa ter role = 'admin' em account_status.</p>
-        </div>
-      </div>
+      <Page>
+        <EmptyState icon={ShieldAlert} title="Não foi possível abrir o painel" description={`${error} Sua conta precisa ter role = 'admin' em account_status.`} />
+      </Page>
     );
   }
 
-  const cards = [
-    { label: "Vendas aprovadas", value: metrics?.approved_purchases ?? 0, icon: ShoppingCart, tint: "#7a1622" },
-    { label: "Vendas nos últimos 30 dias", value: metrics?.purchases_last_30d ?? 0, icon: TrendUp, tint: "#f97316" },
-    { label: "Contas ativas", value: metrics?.active_accounts ?? 0, icon: Users, tint: "#20b381" },
-    { label: "Contas inativas", value: metrics?.inactive_accounts ?? 0, icon: XCircle, tint: "#ef4463" },
-  ];
-
   return (
-    <div className={`flex-1 min-h-0 overflow-y-auto px-8 py-8 ${bgClass}`}>
-      <div className="max-w-5xl mx-auto flex flex-col gap-7">
-        <div>
-          <h1 className="text-[26px] font-bold tracking-tight mb-1">Painel de controle</h1>
-          <p className={`text-sm ${mutedClass}`}>Vendas, contas e métricas da Bíblia Verbo</p>
-        </div>
+    <Page width={1120}>
+      <PageHeader eyebrow="Administração" title="Painel de controle" subtitle="Vendas, contas e métricas da Bíblia Verbo." />
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          {cards.map((c) => {
-            const Icon = c.icon;
-            return (
-              <div key={c.label} className={`rounded-2xl border p-4 flex flex-col gap-3 ${cardClass}`}>
-                <div className="relative w-[38px] h-[38px]">
-                  <div className="absolute inset-0 scale-150 rounded-full blur-lg opacity-25" style={{ background: c.tint }} />
-                  <div className="relative w-full h-full rounded-xl grid place-items-center border" style={{ background: `${c.tint}1f`, borderColor: `${c.tint}4d`, color: c.tint }}>
-                    <Icon size={19} />
-                  </div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold">{c.value}</div>
-                  <div className={`text-xs ${mutedClass}`}>{c.label}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <StatCard label="Vendas aprovadas" value={metrics?.approved_purchases ?? 0} icon={ShoppingCart} tone="brand" />
+        <StatCard label="Vendas em 30 dias" value={metrics?.purchases_last_30d ?? 0} icon={TrendingUp} tone="accent" />
+        <StatCard label="Contas ativas" value={metrics?.active_accounts ?? 0} icon={Users} tone="success" />
+        <StatCard label="Contas inativas" value={metrics?.inactive_accounts ?? 0} icon={CircleX} tone="danger" />
+      </div>
 
-        <div className="flex gap-2">
-          <button onClick={() => setTab("accounts")} className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${tab === "accounts" ? "bg-primary text-white" : chipClass}`}>
-            Contas ({accounts.length})
-          </button>
-          <button onClick={() => setTab("purchases")} className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${tab === "purchases" ? "bg-primary text-white" : chipClass}`}>
-            Vendas ({purchases.length})
-          </button>
-          <button onClick={() => setTab("sellers")} className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${tab === "sellers" ? "bg-primary text-white" : chipClass}`}>
-            Vendedores ({sellers.length})
-          </button>
-        </div>
-
-        {tab === "accounts" && (
-          <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className={`border-b ${rowBorder} text-left ${mutedClass}`}>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">E-mail</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Criada em</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Papel</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Sessão</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.length === 0 && (
-                  <tr><td colSpan={6} className={`px-4 py-8 text-center ${mutedClass}`}>Nenhuma conta ainda.</td></tr>
-                )}
-                {accounts.map((acc) => (
-                  <tr key={acc.id} className={`border-b ${rowBorder} last:border-0`}>
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{acc.email || <span className={mutedClass}>Sem e-mail</span>}</div>
-                      <div className={`text-xs ${mutedClass}`}>{acc.church_name || "Sem nome de igreja"}</div>
-                    </td>
-                    <td className={`px-4 py-3 ${mutedClass}`}>{fmtDate(acc.created_at)}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${acc.role === "admin" ? "bg-primary/15 text-primary-light" : `${chipClass}`}`}>{acc.role}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${acc.is_active ? "text-success" : "text-danger"}`}>
-                        {acc.is_active ? <CheckCircle size={13} weight="fill" /> : <XCircle size={13} weight="fill" />}
-                        {acc.is_active ? "Ativa" : "Inativa"}
-                      </span>
-                    </td>
-                    <td className={`px-4 py-3 text-xs ${mutedClass}`}>
-                      {acc.session_device_label ? (
-                        <>
-                          {acc.session_device_label}
-                          {acc.session_claimed_at && <><br />{fmtDate(acc.session_claimed_at)}</>}
-                        </>
-                      ) : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button onClick={() => toggleActive(acc.id)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${chipClass}`}>
-                        {acc.is_active ? "Desativar" : "Reativar"}
-                      </button>
-                      {acc.session_device_label && (
-                        <button onClick={() => releaseAccountSession(acc.id)} className={`ml-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${chipClass}`}>
-                          Encerrar sessão
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <Card className="p-5 mb-8 flex flex-wrap items-center gap-6">
+        <div className="flex items-center gap-3 min-w-[220px]">
+          <IconTile icon={Wallet} tone="success" />
+          <div>
+            <div className="text-caption text-fg-muted">Receita mensal estimada</div>
+            <div className="text-title-lg text-fg tabular-nums">
+              {brl(PLAN_ORDER.reduce((sum, id) => sum + (metrics?.plans?.[id] ?? 0) * PRICE_NUM[id], 0))}
+            </div>
           </div>
-        )}
-
-        {tab === "purchases" && (
-          <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className={`border-b ${rowBorder} text-left ${mutedClass}`}>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">E-mail</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Produto</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Transação</th>
-                  <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider">Data</th>
-                </tr>
-              </thead>
-              <tbody>
-                {purchases.length === 0 && (
-                  <tr><td colSpan={5} className={`px-4 py-8 text-center ${mutedClass}`}>Nenhuma venda registrada ainda.</td></tr>
-                )}
-                {purchases.map((p) => (
-                  <tr key={p.id} className={`border-b ${rowBorder} last:border-0`}>
-                    <td className="px-4 py-3 font-medium">{p.email}</td>
-                    <td className={`px-4 py-3 ${mutedClass}`}>{p.product ?? "—"}</td>
-                    <td className="px-4 py-3">
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${p.status === "approved" ? "bg-success/15 text-success" : "bg-danger/15 text-danger"}`}>{p.status}</span>
-                    </td>
-                    <td className={`px-4 py-3 font-mono text-xs ${mutedClass}`}>{p.hotmart_transaction_id}</td>
-                    <td className={`px-4 py-3 ${mutedClass}`}>{fmtDate(p.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        </div>
+        {PLAN_ORDER.map((id) => (
+          <div key={id} className="min-w-[110px]">
+            <div className="text-caption text-fg-muted">{PLANS[id].name}</div>
+            <div className="text-title text-fg tabular-nums">{metrics?.plans?.[id] ?? 0}</div>
           </div>
-        )}
+        ))}
+        <p className="m-0 basis-full text-caption text-fg-subtle">Conta assinantes com acesso ativo × preço de cada plano. Contas antigas (licença única) aparecem como Cedro.</p>
+      </Card>
 
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <Segmented<"accounts" | "purchases" | "sellers" | "failures">
+          ariaLabel="Seção"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "accounts", label: `Contas (${accounts.length})` },
+            { value: "purchases", label: `Vendas (${purchases.length})` },
+            { value: "sellers", label: `Vendedores (${sellers.length})` },
+            { value: "failures", label: `Falhas do webhook (${failures.length})` },
+          ]}
+        />
         {tab === "sellers" && (
-          <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
-            <div className={`flex items-center justify-between border-b px-4 py-3 ${rowBorder}`}><p className="font-semibold">Equipe de vendas</p><button onClick={openSellerModal} className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110"><UserPlus size={15} />Cadastrar vendedor</button></div>
-            <table className="w-full text-sm"><thead><tr className={`border-b ${rowBorder} text-left ${mutedClass}`}><th className="px-4 py-3 text-xs uppercase">Vendedor</th><th className="px-4 py-3 text-xs uppercase">Links</th><th className="px-4 py-3 text-xs uppercase">Leads</th><th className="px-4 py-3 text-xs uppercase">Vendas</th><th className="px-4 py-3 text-xs uppercase">Status</th><th /></tr></thead><tbody>
-              {sellers.length === 0 && <tr><td colSpan={6} className={`px-4 py-8 text-center ${mutedClass}`}>Nenhum vendedor cadastrado.</td></tr>}
-              {sellers.map((seller) => <tr key={seller.id} className={`border-b last:border-0 ${rowBorder}`}><td className="px-4 py-3"><p className="font-medium">{seller.display_name}</p><p className={`text-xs ${mutedClass}`}>{seller.email}</p></td><td className="px-4 py-3">{seller.links}</td><td className="px-4 py-3">{seller.leads}</td><td className="px-4 py-3">{seller.approved_sales}</td><td className={`px-4 py-3 text-xs font-semibold ${seller.is_active ? "text-success" : "text-danger"}`}>{seller.is_active ? "Ativo" : "Inativo"}</td><td className="px-4 py-3 text-right"><button onClick={() => void toggleSeller(seller.id)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${chipClass}`}>{seller.is_active ? "Inativar" : "Ativar"}</button></td></tr>)}
-            </tbody></table>
-          </div>
+          <Button icon={UserPlus} onClick={openSellerModal}>
+            Cadastrar vendedor
+          </Button>
         )}
       </div>
 
-      {showSellerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="seller-modal-title">
-          <form onSubmit={createSeller} className={`relative w-full max-w-md rounded-2xl border p-6 shadow-2xl ${cardClass}`}>
-            <button type="button" onClick={() => setShowSellerModal(false)} className={`absolute right-4 top-4 rounded-lg p-2 ${chipClass}`} aria-label="Fechar"><X size={18} /></button>
-            <div className="mb-6 pr-8">
-              <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary-light"><UserPlus size={20} /></div>
-              <h2 id="seller-modal-title" className="text-xl font-bold">Cadastrar vendedor</h2>
-              <p className={`mt-1 text-sm ${mutedClass}`}>A pessoa confirmará o e-mail e criará a própria senha antes de acessar o painel.</p>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="seller-name" className={`mb-1.5 block text-xs font-semibold uppercase tracking-wider ${mutedClass}`}>Nome completo</label>
-                <input id="seller-name" required autoFocus value={sellerName} onChange={(e) => setSellerName(e.target.value)} placeholder="Ex.: Ana Souza" className={`w-full rounded-xl border px-3.5 py-3 text-sm outline-none focus:border-primary ${theme === "dark" ? "bg-dark-surface border-dark-border2" : "bg-light-surface border-light-border"}`} />
-              </div>
-              <div>
-                <label htmlFor="seller-email" className={`mb-1.5 block text-xs font-semibold uppercase tracking-wider ${mutedClass}`}>E-mail de acesso</label>
-                <input id="seller-email" required type="email" autoComplete="email" value={sellerEmail} onChange={(e) => setSellerEmail(e.target.value)} placeholder="ana@exemplo.com" className={`w-full rounded-xl border px-3.5 py-3 text-sm outline-none focus:border-primary ${theme === "dark" ? "bg-dark-surface border-dark-border2" : "bg-light-surface border-light-border"}`} />
-              </div>
-            </div>
-
-            {sellerFormError && <p className="mt-4 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2.5 text-sm text-danger">{sellerFormError}</p>}
-            <div className="mt-6 flex justify-end gap-3">
-              <button type="button" onClick={() => setShowSellerModal(false)} disabled={sellerSubmitting} className={`rounded-xl px-4 py-2.5 text-sm font-semibold ${chipClass}`}>Cancelar</button>
-              <button type="submit" disabled={!sellerName.trim() || !sellerEmail.trim() || sellerSubmitting} className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">{sellerSubmitting ? "Enviando confirmação..." : "Criar e enviar acesso"}</button>
-            </div>
-          </form>
-        </div>
+      {tab === "accounts" && (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-body-sm text-fg">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={TH}>E-mail</th>
+                <th className={TH}>Criada em</th>
+                <th className={TH}>Papel</th>
+                <th className={TH}>Plano</th>
+                <th className={TH}>Status</th>
+                <th className={TH}>Sessão</th>
+                <th className={TH}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.length === 0 && (
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-fg-muted">Nenhuma conta ainda.</td></tr>
+              )}
+              {accounts.map((acc) => (
+                <tr key={acc.id} className="border-b border-border last:border-0 hover:bg-surface-hover">
+                  <td className={TD}>
+                    <div className="font-semibold">{acc.email || <span className="text-fg-subtle">Sem e-mail</span>}</div>
+                    <div className="text-caption text-fg-muted">{acc.church_name || "Sem nome de igreja"}</div>
+                  </td>
+                  <td className={`${TD} text-fg-muted`}>{fmtDate(acc.created_at)}</td>
+                  <td className={TD}>
+                    <Pill tone={acc.role === "admin" ? "brand" : "neutral"}>{acc.role}</Pill>
+                  </td>
+                  <td className={TD}>
+                    <select
+                      aria-label={`Plano de ${acc.email ?? acc.id}`}
+                      value={acc.plan ?? "semente"}
+                      onChange={(e) => void changePlan(acc.id, e.target.value as PlanId)}
+                      className="h-control-sm rounded-md border border-border-strong bg-field text-fg text-body-sm px-2 outline-none focus:border-brand"
+                    >
+                      {PLAN_ORDER.map((id) => <option key={id} value={id}>{PLANS[id].name}</option>)}
+                    </select>
+                    {acc.subscription_status && acc.subscription_status !== "active" && (
+                      <div className="mt-1 text-caption text-warning">
+                        {acc.subscription_status === "past_due" ? "Pagamento pendente" : "Cancelada"}
+                        {acc.access_until && ` · até ${new Date(acc.access_until).toLocaleDateString("pt-BR")}`}
+                      </div>
+                    )}
+                  </td>
+                  <td className={TD}>
+                    <Pill tone={acc.is_active ? "success" : "danger"} icon={acc.is_active ? CircleCheck : CircleX}>
+                      {acc.is_active ? "Ativa" : "Inativa"}
+                    </Pill>
+                  </td>
+                  <td className={`${TD} text-caption text-fg-muted`}>
+                    {acc.session_device_label ? (
+                      <>
+                        {acc.session_device_label}
+                        {acc.session_claimed_at && <><br />{fmtDate(acc.session_claimed_at)}</>}
+                      </>
+                    ) : "—"}
+                  </td>
+                  <td className={`${TD} text-right whitespace-nowrap`}>
+                    <div className="inline-flex gap-2">
+                      <Button size="sm" variant={acc.is_active ? "danger-outline" : "secondary"} onClick={() => toggleActive(acc.id)}>
+                        {acc.is_active ? "Desativar" : "Reativar"}
+                      </Button>
+                      {acc.session_device_label && (
+                        <Button size="sm" variant="secondary" onClick={() => releaseAccountSession(acc.id)}>
+                          Encerrar sessão
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
       )}
-    </div>
+
+      {tab === "purchases" && (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-body-sm text-fg">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={TH}>E-mail</th>
+                <th className={TH}>Produto</th>
+                <th className={TH}>Status</th>
+                <th className={TH}>Transação</th>
+                <th className={TH}>Data</th>
+              </tr>
+            </thead>
+            <tbody>
+              {purchases.length === 0 && (
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-fg-muted">Nenhuma venda registrada ainda.</td></tr>
+              )}
+              {purchases.map((p) => (
+                <tr key={p.id} className="border-b border-border last:border-0 hover:bg-surface-hover">
+                  <td className={`${TD} font-semibold`}>{p.email}</td>
+                  <td className={`${TD} text-fg-muted`}>{p.product ?? "—"}</td>
+                  <td className={TD}>
+                    <Pill tone={p.status === "approved" ? "success" : "danger"}>{p.status}</Pill>
+                  </td>
+                  <td className={`${TD} font-mono text-caption text-fg-muted`}>{p.hotmart_transaction_id}</td>
+                  <td className={`${TD} text-fg-muted`}>{fmtDate(p.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      {tab === "sellers" && (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-body-sm text-fg">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={TH}>Vendedor</th>
+                <th className={TH}>Links</th>
+                <th className={TH}>Leads</th>
+                <th className={TH}>Vendas</th>
+                <th className={TH}>Status</th>
+                <th className={TH} />
+              </tr>
+            </thead>
+            <tbody>
+              {sellers.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-10 text-center text-fg-muted">Nenhum vendedor cadastrado.</td></tr>
+              )}
+              {sellers.map((seller) => (
+                <tr key={seller.id} className="border-b border-border last:border-0 hover:bg-surface-hover">
+                  <td className={TD}>
+                    <p className="m-0 font-semibold">{seller.display_name}</p>
+                    <p className="m-0 text-caption text-fg-muted">{seller.email}</p>
+                  </td>
+                  <td className={`${TD} tabular-nums`}>{seller.links}</td>
+                  <td className={`${TD} tabular-nums`}>{seller.leads}</td>
+                  <td className={`${TD} tabular-nums`}>{seller.approved_sales}</td>
+                  <td className={TD}>
+                    <Pill tone={seller.is_active ? "success" : "danger"}>{seller.is_active ? "Ativo" : "Inativo"}</Pill>
+                  </td>
+                  <td className={`${TD} text-right`}>
+                    <Button size="sm" variant="secondary" onClick={() => void toggleSeller(seller.id)}>
+                      {seller.is_active ? "Inativar" : "Ativar"}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      {tab === "failures" && (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-body-sm text-fg">
+            <thead>
+              <tr className="border-b border-border">
+                <th className={TH}>Quando</th>
+                <th className={TH}>Evento</th>
+                <th className={TH}>E-mail</th>
+                <th className={TH}>Erro</th>
+                <th className={TH} />
+              </tr>
+            </thead>
+            <tbody>
+              {failures.length === 0 && (
+                <tr><td colSpan={5} className="px-4 py-10 text-center text-fg-muted">Nenhuma falha pendente. Toda venda virou conta.</td></tr>
+              )}
+              {failures.map((f) => (
+                <tr key={f.id} className="border-b border-border last:border-0 hover:bg-surface-hover align-top">
+                  <td className={`${TD} text-fg-muted whitespace-nowrap`}>{fmtDate(f.received_at)}</td>
+                  <td className={`${TD} font-mono text-caption`}>{f.event ?? "—"}</td>
+                  <td className={TD}>{f.email ?? "—"}</td>
+                  <td className={`${TD} text-caption text-danger max-w-[360px] break-words`}>{f.error}</td>
+                  <td className={`${TD} text-right`}>
+                    <Button size="sm" variant="secondary" onClick={() => void resolveFailure(f.id)}>Marcar resolvida</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      {showSellerModal && (
+        <Modal
+          title="Cadastrar vendedor"
+          description="A pessoa confirmará o e-mail e criará a própria senha antes de acessar o painel."
+          onClose={() => !sellerSubmitting && setShowSellerModal(false)}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setShowSellerModal(false)} disabled={sellerSubmitting}>
+                Cancelar
+              </Button>
+              <Button type="submit" form="seller-form" loading={sellerSubmitting} disabled={!sellerName.trim() || !sellerEmail.trim() || sellerSubmitting}>
+                {sellerSubmitting ? "Enviando confirmação…" : "Criar e enviar acesso"}
+              </Button>
+            </>
+          }
+        >
+          <form id="seller-form" onSubmit={createSeller} className="flex flex-col gap-4 pt-2">
+            <Field label="Nome completo">
+              <TextInput required autoFocus value={sellerName} onChange={(e) => setSellerName(e.target.value)} placeholder="Ex.: Ana Souza" />
+            </Field>
+            <Field label="E-mail de acesso">
+              <TextInput required type="email" autoComplete="email" value={sellerEmail} onChange={(e) => setSellerEmail(e.target.value)} placeholder="ana@exemplo.com" />
+            </Field>
+            {sellerFormError && <Notice tone="danger">{sellerFormError}</Notice>}
+          </form>
+        </Modal>
+      )}
+    </Page>
   );
 }

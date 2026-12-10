@@ -1,3 +1,5 @@
+import { syncToCloud } from "./cloudPrefs";
+
 export type RecentType = "verse" | "hymn" | "presentation";
 
 export interface RecentItem {
@@ -16,7 +18,9 @@ export function addRecent(item: Omit<RecentItem, "timestamp">) {
   try {
     const list = getRecent().filter((i) => i.id !== item.id);
     list.unshift({ ...item, timestamp: Date.now() });
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)));
+    const next = list.slice(0, MAX);
+    localStorage.setItem(KEY, JSON.stringify(next));
+    syncToCloud("recent_items", next);
   } catch {}
 }
 

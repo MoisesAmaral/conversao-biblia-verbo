@@ -2,208 +2,272 @@ import {
   BookOpenText,
   Broadcast,
   Church,
-  CloudArrowDown,
   Folders,
+  Keyboard,
+  ListChecks,
   MonitorPlay,
   MusicNotes,
   Palette,
-  ShieldCheck,
   Sparkle,
   Television,
+  Users,
   WifiSlash,
 } from "@phosphor-icons/react";
 
-export const checkoutUrl = "https://pay.hotmart.com/H106580171W";
-export const demoUrl = "#demo";
+export const appUrl = "https://app.bibliaverbo.com.br";
 export const whatsappUrl =
   "https://wa.me/5531998268940?text=Ol%C3%A1%2C%20quero%20conhecer%20a%20B%C3%ADblia%20Verbo%20para%20igreja.";
+export const email = "contato@123devs.com.br";
 
-export const benefits = [
-  "Tela exclusiva para TV ou projetor",
-  "Logo e nome da sua igreja na tela",
-  "Harpa Cristã com os 640 hinos completos",
-  "Departamentos com apresentações próprias",
-  "Modelo Preview/Programa, como um switcher profissional",
-  "Funciona 100% offline, direto no Windows",
+export const navLinks = [
+  { label: "Como funciona", href: "#como-funciona" },
+  { label: "Teste agora", href: "#demo" },
+  { label: "Recursos", href: "#recursos" },
+  { label: "Planos", href: "#planos" },
+  { label: "Dúvidas", href: "#duvidas" },
 ];
 
-// Faixa de destaques logo abaixo do hero, como no design de referência
-export const featureStrip = [
-  { icon: Television, label: "Tela exclusiva para TV/projetor" },
-  { icon: MusicNotes, label: "Harpa Cristã · 640 hinos" },
-  { icon: Folders, label: "Departamentos com slides" },
-  { icon: WifiSlash, label: "100% offline no Windows" },
+// Fatos do produto (nada de número inventado).
+export const facts = [
+  { value: "66", label: "livros, em 4 versões" },
+  { value: "640", label: "hinos da Harpa Cristã" },
+  { value: "4", label: "temas para a Tela 2" },
+  { value: "100%", label: "offline no app Windows" },
 ];
 
-export const trustBadges = [
-  "Garantia incondicional de 7 dias",
-  "Ativação imediata após a compra",
-  "Suporte em português",
+/** Capítulo usado na demonstração e no herói (Salmos 23, ACF). */
+export const demoChapter = {
+  book: "Salmos",
+  chapter: 23,
+  testament: "Antigo Testamento",
+  version: "ACF",
+  verses: [
+    "O Senhor é o meu pastor, nada me faltará.",
+    "Deitar-me faz em verdes pastos, guia-me mansamente a águas tranquilas.",
+    "Refrigera a minha alma; guia-me pelas veredas da justiça, por amor do seu nome.",
+    "Ainda que eu andasse pelo vale da sombra da morte, não temeria mal algum, porque tu estás comigo; a tua vara e o teu cajado me consolam.",
+    "Preparas uma mesa perante mim na presença dos meus inimigos, unges a minha cabeça com óleo, o meu cálice transborda.",
+    "Certamente que a bondade e a misericórdia me seguirão todos os dias da minha vida; e habitarei na casa do Senhor por longos dias.",
+  ],
+};
+
+export const pains = [
+  {
+    before: "O pastor lê a referência e a tela fica parada esperando alguém achar o versículo.",
+    after: "Digite “Sl 23” e aperte Enter. Clique no versículo e aperte Espaço: está na tela.",
+  },
+  {
+    before: "O PowerPoint trava, a letra fica pequena e o slide aparece com a janela do Windows.",
+    after: "A Tela 2 é uma janela só para a TV, em tela cheia, com a letra ajustada sozinha ao tamanho da tela.",
+  },
+  {
+    before: "A internet do templo caiu e a Bíblia online parou junto.",
+    after: "No app para Windows, a Bíblia baixada funciona sem internet nenhuma.",
+  },
+  {
+    before: "Alguém clicou errado e a congregação viu o que não devia.",
+    after: "Tudo passa primeiro pelo Preview, que só o operador vê. Na dúvida, B deixa a tela preta.",
+  },
+];
+
+export const steps = [
+  {
+    icon: Keyboard,
+    title: "Encontre",
+    description: "Digite a referência (Jo 3:16, Sl 23) ou o número ou nome do hino. Abre direto no lugar certo.",
+  },
+  {
+    icon: MonitorPlay,
+    title: "Confira no Preview",
+    description: "Clique no versículo. Ele aparece no Preview, que só você vê.",
+  },
+  {
+    icon: Broadcast,
+    title: "Ir ao ar",
+    description: "Espaço ou Enter e está na Tela 2. As setas avançam o Preview; L mostra o logo da igreja.",
+  },
 ];
 
 export const features = [
   {
-    icon: BookOpenText,
-    title: "Bíblia pronta para o culto",
-    description:
-      "Navegue entre livros, capítulos e versículos com uma interface pensada para quem opera a projeção durante a reunião — sem menus confusos, sem improviso.",
+    icon: MonitorPlay,
+    title: "Preview e Programa",
+    description: "O mesmo modelo das mesas de vídeo profissionais: prepare o próximo slide enquanto o atual está no ar.",
+    span: "lg:col-span-2",
   },
   {
     icon: MusicNotes,
     title: "Harpa Cristã completa",
-    description:
-      "Os 640 hinos da Harpa Cristã prontos para apresentar, com estrofes e coro intercalados automaticamente na ordem certa.",
+    description: "Os 640 hinos com estrofes e coro intercalados na ordem certa.",
+    span: "",
   },
   {
-    icon: Folders,
-    title: "Departamentos e apresentações próprias",
-    description:
-      "Crie pastas como Jovens, Louvor ou Crianças e monte apresentações de texto com um editor visual — fundo, cor e alinhamento do jeito que a sua igreja usa.",
-  },
-  {
-    icon: Broadcast,
-    title: "Tela Ao vivo, buscar e apresentar",
-    description:
-      "Busque uma referência, um hino ou uma apresentação num só lugar e coloque no ar em segundos — sem trocar de tela no meio do culto.",
-  },
-  {
-    icon: Television,
-    title: "Apresentação em tela separada",
-    description:
-      "Abra a visualização na TV, projetor ou telão enquanto mantém o controle completo na tela do operador. A congregação só vê o que deve ver.",
+    icon: BookOpenText,
+    title: "4 versões da Bíblia",
+    description: "ACF, ARA, NVI e Almeida Revisada. Troque de versão com um clique.",
+    span: "",
   },
   {
     icon: Palette,
-    title: "A identidade da sua igreja",
-    description:
-      "Configure nome, logo e tema visual uma única vez. Cada slide projetado carrega a marca da congregação, com elegância e sobriedade.",
+    title: "A cara da sua igreja",
+    description: "Logo e nome da congregação na tela de espera, e 4 temas: Escuro, Claro, Azul e Sépia.",
+    span: "",
   },
   {
-    icon: CloudArrowDown,
-    title: "4 versões da Bíblia, sempre à mão",
-    description:
-      "Almeida Corrigida Fiel, Almeida Revista e Atualizada, Almeida Revisada Imprensa Bíblica e NVI. Baixe a versão que a sua igreja usa e tenha ela disponível offline, sem depender da internet do templo.",
+    icon: ListChecks,
+    title: "Fila Ao vivo",
+    description: "Monte a fila do culto antes: leituras, hinos e apresentações na sequência. Durante o culto, é só avançar.",
+    span: "lg:col-span-2",
   },
   {
-    icon: MonitorPlay,
-    title: "Preview e Programa separados",
-    description:
-      "Prepare o próximo slide no Preview e só ele vai para a tela quando você manda — o mesmo modelo dos softwares profissionais de projeção.",
+    icon: Folders,
+    title: "Departamentos",
+    description: "Jovens, Louvor, Crianças: cada um com as próprias apresentações, feitas no editor de slides.",
+    span: "",
   },
   {
-    icon: ShieldCheck,
-    title: "Licença sem mensalidade",
-    description:
-      "Pagamento único por licença, com ativação imediata. Sem assinatura escondida, sem cobrança recorrente surpreendendo a tesouraria.",
-  },
-];
-
-export const workflow = [
-  {
-    step: "01",
-    title: "Encontre o conteúdo",
-    description:
-      "Digite a referência, o número do hino ou o nome da apresentação na tela Ao vivo. O conteúdo certo aparece em poucos cliques.",
+    icon: WifiSlash,
+    title: "Funciona sem internet",
+    description: "No Windows, baixe a Bíblia e projete mesmo com o Wi-Fi do templo fora do ar.",
+    span: "lg:col-span-2",
   },
   {
-    step: "02",
-    title: "Prepare no Preview",
-    description:
-      "O próximo slide fica pronto no Preview, só visível para o operador, com o tema da igreja já aplicado.",
+    icon: Television,
+    title: "Windows e navegador",
+    description: "App para Windows, com a Bíblia offline, ou direto no navegador em qualquer computador.",
+    span: "lg:col-span-2",
   },
-  {
-    step: "03",
-    title: "Coloque no ar",
-    description:
-      "Um clique manda para o Programa e para a TV ou projetor. A congregação acompanha a Palavra com clareza enquanto você controla tudo em silêncio.",
-  },
-];
-
-export const bibleVersions = [
-  { code: "AA", name: "Almeida Revisada Imprensa Bíblica", offline: false },
-  { code: "ACF", name: "Almeida Corrigida Fiel", offline: true },
-  { code: "ARA", name: "Almeida Revista e Atualizada", offline: false },
-  { code: "NVI", name: "Nova Versão Internacional", offline: false },
 ];
 
 export const useCases = [
-  { icon: Church, title: "Culto de domingo" },
-  { icon: BookOpenText, title: "Escola Bíblica" },
-  { icon: Sparkle, title: "Santa Ceia" },
-  { icon: MusicNotes, title: "Ensaio de louvor" },
-  { icon: Folders, title: "Reunião de departamento" },
-  { icon: Broadcast, title: "Congressos e conferências" },
+  { icon: Church, label: "Culto de domingo" },
+  { icon: BookOpenText, label: "Escola Bíblica" },
+  { icon: Sparkle, label: "Santa Ceia" },
+  { icon: MusicNotes, label: "Ensaio de louvor" },
+  { icon: Users, label: "Células e departamentos" },
+  { icon: Broadcast, label: "Congressos" },
 ];
 
-export const offer = {
-  name: "Licença Completa",
-  price: "R$ 297",
-  priceNote: "pagamento único · sem mensalidade",
-  description:
-    "Tudo o que sua igreja precisa para projetar a Palavra com excelência, em um único investimento.",
-  items: [
-    "Bíblia completa, offline, no Windows",
-    "4 versões para baixar: ACF, ARA, AA e NVI",
-    "Harpa Cristã com os 640 hinos",
-    "Departamentos com apresentações próprias",
-    "Tela Ao vivo com modelo Preview/Programa",
-    "Personalização com logo e nome da igreja",
-    "4 temas de apresentação",
-    "Atualizações por 1 ano",
-    "Suporte prioritário via WhatsApp",
-    "Ativação imediata após a compra",
-  ],
-};
+// Assinatura mensal pela Hotmart. Os links de checkout vêm das variáveis
+// VITE_CHECKOUT_SEMENTE / _VIDEIRA / _CEDRO (Vercel → projeto da landing).
+// Vazio = o botão abre o WhatsApp.
+export const plans = [
+  {
+    id: "semente",
+    name: "Semente",
+    tagline: "Para começar a projetar a Palavra",
+    price: "29,90",
+    checkoutUrl: import.meta.env.VITE_CHECKOUT_SEMENTE ?? "",
+    featured: false,
+    items: [
+      "Bíblia em 4 versões e Harpa Cristã",
+      "Tela 2 com Preview e Programa",
+      "Ordem do culto e fila Ao vivo",
+      "Temas Escuro e Claro",
+      "3 departamentos, até 10 apresentações cada",
+      "Suporte por e-mail",
+    ],
+  },
+  {
+    id: "videira",
+    name: "Videira",
+    tagline: "Para a igreja que serve toda semana",
+    price: "49,90",
+    checkoutUrl: import.meta.env.VITE_CHECKOUT_VIDEIRA ?? "",
+    featured: true,
+    items: [
+      "Tudo do Semente, e mais:",
+      "Logo e nome da igreja na tela",
+      "Os 4 temas de projeção",
+      "10 departamentos, até 20 apresentações cada",
+      "Suporte por e-mail",
+    ],
+  },
+  {
+    id: "cedro",
+    name: "Cedro",
+    tagline: "Para igrejas com muitos ministérios",
+    price: "89,90",
+    checkoutUrl: import.meta.env.VITE_CHECKOUT_CEDRO ?? "",
+    featured: false,
+    items: [
+      "Tudo do Videira, e mais:",
+      "Departamentos e apresentações ilimitados",
+      "Imagem de fundo nos slides",
+      "Suporte prioritário no WhatsApp",
+    ],
+  },
+] as const;
+
+/** Tabela "comparar planos": [recurso, semente, videira, cedro]. */
+export const planMatrix: [string, string | boolean, string | boolean, string | boolean][] = [
+  ["Bíblia (4 versões) e Harpa Cristã", true, true, true],
+  ["Tela 2 com Preview e Programa", true, true, true],
+  ["Ordem do culto e fila Ao vivo", true, true, true],
+  ["Temas de projeção", "2", "4", "4"],
+  ["Logo e nome da igreja na tela", false, true, true],
+  ["Departamentos", "3", "10", "Ilimitados"],
+  ["Apresentações por departamento", "10", "20", "Ilimitadas"],
+  ["Imagem de fundo nos slides", false, false, true],
+  ["Suporte", "E-mail", "E-mail", "WhatsApp prioritário"],
+];
+
+export const comparison: [string, string | boolean, boolean][] = [
+  ["Feito para projeção na igreja", false, true],
+  ["Achar o versículo digitando a referência", "lento", true],
+  ["Harpa Cristã pronta, na ordem certa", false, true],
+  ["Prévia antes de ir para a tela", false, true],
+  ["Tela de espera com o logo da igreja", "manual", true],
+  ["Funciona sem internet", "às vezes", true],
+];
+
+// Depoimentos reais de igrejas. Enquanto estiver vazio, a seção não aparece.
+// Formato: { quote: "...", name: "Nome", role: "Mídia · Igreja X, Cidade/UF" }
+export const testimonials: { quote: string; name: string; role: string }[] = [];
 
 export const faqs = [
   {
-    question: "Funciona sem internet?",
+    question: "Preciso instalar alguma coisa?",
     answer:
-      "Sim. Depois de instalada e com a Bíblia baixada, a Bíblia Verbo funciona 100% offline — ideal para igrejas onde a internet oscila ou nem chega. O culto nunca fica refém da conexão.",
+      "Não necessariamente. Dá para usar direto no navegador, em app.bibliaverbo.com.br. Se preferir, instale o app para Windows, que também funciona sem internet depois de baixar a Bíblia.",
   },
   {
-    question: "Posso usar em TV, projetor ou telão?",
+    question: "Funciona em TV, projetor ou telão?",
     answer:
-      "Sim. A Bíblia Verbo foi criada exatamente para isso: ela abre uma janela de apresentação dedicada na segunda tela, detectando automaticamente o monitor externo, enquanto o operador mantém o controle na tela principal.",
+      "Sim. A Bíblia Verbo abre uma segunda janela, a Tela 2, que você coloca na TV ou no projetor em tela cheia. O operador continua controlando tudo na tela do computador.",
+  },
+  {
+    question: "Funciona sem internet?",
+    answer:
+      "No app para Windows, sim: baixe a versão da Bíblia que a igreja usa e projete mesmo sem conexão. A versão de navegador precisa de internet para entrar.",
+  },
+  {
+    question: "Como funciona a assinatura?",
+    answer:
+      "É mensal, pela Hotmart, no cartão. Você escolhe entre Semente, Videira e Cedro, pode mudar de plano quando quiser e cancelar a qualquer momento, sem multa. O acesso continua até o fim do mês já pago.",
+  },
+  {
+    question: "E se não servir para a minha igreja?",
+    answer:
+      "Você tem 7 dias de garantia incondicional. Peça o reembolso dentro do prazo e devolvemos 100% do valor, sem perguntas.",
+  },
+  {
+    question: "Posso usar em mais de um computador?",
+    answer:
+      "A conta funciona em um computador por vez. Para trocar, é só entrar no outro: a sessão anterior é encerrada automaticamente.",
   },
   {
     question: "Tem a Harpa Cristã?",
-    answer:
-      "Tem, completa: os 640 hinos, com estrofes e coro intercalados automaticamente na ordem certa para apresentar como qualquer versículo.",
+    answer: "Tem, completa: os 640 hinos, com estrofes e coro intercalados automaticamente para apresentar.",
   },
   {
-    question: "Dá para criar apresentações próprias, além da Bíblia e da Harpa?",
+    question: "Dá para colocar o logo da minha igreja?",
     answer:
-      "Sim. Você cria departamentos (Jovens, Louvor, Crianças etc.) e monta apresentações de texto com um editor visual — fundo, cor e alinhamento do slide, do jeito que a sua igreja usa.",
+      "Sim, a partir do plano Videira. O logo e o nome da congregação aparecem na tela de espera da Tela 2, entre um conteúdo e outro (atalho L).",
   },
   {
-    question: "Dá para colocar o logo e o nome da minha igreja?",
+    question: "É difícil de usar?",
     answer:
-      "Sim. Na primeira configuração você define logo, nome da congregação e tema visual. A partir daí, toda apresentação carrega a identidade da sua igreja automaticamente.",
+      "Não. São três passos: encontrar, conferir no Preview e ir ao ar com Espaço. Qualquer voluntário da mídia aprende no primeiro culto.",
   },
-  {
-    question: "Preciso pagar mensalidade?",
-    answer:
-      "Não. A licença é de pagamento único. Você paga uma vez e usa — sem assinatura, sem cobrança recorrente.",
-  },
-  {
-    question: "E se eu comprar e não gostar?",
-    answer:
-      "Você tem 7 dias de garantia incondicional. Se a Bíblia Verbo não atender à sua igreja, basta pedir o reembolso dentro do prazo e devolvemos 100% do valor.",
-  },
-  {
-    question: "É difícil de instalar e configurar?",
-    answer:
-      "Não. A instalação leva poucos minutos e a configuração inicial é guiada. Qualquer voluntário da equipe de mídia consegue operar já no primeiro culto.",
-  },
-];
-
-export const comparisonRows = [
-  ["Feita para projeção em igrejas", false, true],
-  ["Harpa Cristã completa incluída", false, true],
-  ["Departamentos com apresentações próprias", false, true],
-  ["Modelo Preview/Programa", false, true],
-  ["Logo e nome da igreja na tela", false, true],
-  ["Funciona offline no Windows", "às vezes", true],
-  ["Pagamento único, sem mensalidade", false, true],
 ];

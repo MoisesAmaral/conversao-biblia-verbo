@@ -1,8 +1,18 @@
 import { useState, FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle } from "@phosphor-icons/react";
+import { ArrowLeft, MailCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { AuthLayout } from "../components/AuthLayout";
+import { Button, Field, IconTile, Notice, TextInput } from "../components/ui";
+
+function BackToLogin() {
+  return (
+    <Link to="/login" className="inline-flex items-center justify-center gap-1.5 text-body-sm font-semibold text-fg-muted hover:text-fg transition-colors">
+      <ArrowLeft size={16} strokeWidth={1.75} />
+      Voltar para o login
+    </Link>
+  );
+}
 
 export default function ForgotPassword() {
   const { sendPasswordReset } = useAuth();
@@ -29,67 +39,36 @@ export default function ForgotPassword() {
 
   if (sent) {
     return (
-      <AuthLayout title="Verifique seu e-mail" subtitle="Enviamos um link de recuperação">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="w-14 h-14 rounded-full bg-success/15 grid place-items-center text-success">
-            <CheckCircle size={28} weight="fill" />
-          </div>
-          <p className="text-dark-text-muted text-sm max-w-xs">
-            Se <strong className="text-dark-text-primary">{email}</strong> estiver cadastrado, você vai
-            receber um link para redefinir sua senha em instantes.
-          </p>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 text-primary-light text-sm hover:brightness-110 mt-2"
-          >
-            <ArrowLeft size={14} />
-            Voltar para o login
-          </Link>
-        </div>
+      <AuthLayout title="Verifique seu e-mail" subtitle="Enviamos um link de recuperação." icon={<IconTile icon={MailCheck} tone="success" />}>
+        <p className="m-0 mb-8 text-body text-fg-muted">
+          Se <strong className="text-fg">{email}</strong> estiver cadastrado, você vai receber um link para redefinir sua senha em instantes.
+        </p>
+        <BackToLogin />
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Esqueci minha senha" subtitle="Informe seu e-mail para receber o link de redefinição">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <div>
-          <label className="block text-dark-text-muted text-xs font-mono font-medium uppercase tracking-wider mb-2">
-            E-mail
-          </label>
-          <input
+    <AuthLayout title="Esqueci minha senha" subtitle="Informe seu e-mail para receber o link de redefinição.">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <Field label="E-mail">
+          <TextInput
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="voce@igreja.com"
-            className="w-full bg-dark-surface border border-dark-border2 rounded-xl px-4 py-3 text-dark-text-primary text-sm outline-none focus:border-primary transition-colors placeholder-dark-text-muted"
             autoComplete="email"
             autoFocus
+            className="h-control-lg"
           />
-        </div>
+        </Field>
 
-        {error && (
-          <div className="px-4 py-3 bg-danger/10 border border-danger/30 rounded-xl">
-            <p className="text-danger text-sm text-center">{error}</p>
-          </div>
-        )}
+        {error && <Notice tone="danger">{error}</Notice>}
 
-        <button
-          type="submit"
-          disabled={!email || loading}
-          className="w-full py-3.5 rounded-full font-semibold text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "linear-gradient(135deg, #b23a45, #7a1622)" }}
-        >
-          {loading ? "Enviando..." : "Enviar link de recuperação"}
-        </button>
-
-        <Link
-          to="/login"
-          className="inline-flex items-center justify-center gap-1.5 text-dark-text-muted text-sm hover:text-dark-text-primary transition"
-        >
-          <ArrowLeft size={14} />
-          Voltar para o login
-        </Link>
+        <Button type="submit" size="lg" block loading={loading} disabled={!email || loading}>
+          {loading ? "Enviando…" : "Enviar link de recuperação"}
+        </Button>
+        <BackToLogin />
       </form>
     </AuthLayout>
   );

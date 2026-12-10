@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Plus, PencilSimple, CaretUp, CaretDown, Trash, CardsThree, Broadcast } from "@phosphor-icons/react";
-import { useTheme } from "../context/ThemeContext";
+import { ArrowLeft, Plus, Pencil, ChevronUp, ChevronDown, Trash2, GalleryHorizontalEnd, Cast, FolderX, Presentation } from "lucide-react";
+import { Button, Card, EmptyState, IconButton, IconTile, Notice, Page, PageHeader, Spinner, TextInput } from "../components/ui";
+import { useApp } from "../context/AppContext";
+import { PlanHint } from "../components/PlanHint";
 import { Folder, getFolders, createPresentation, renamePresentation, deletePresentation, reorderPresentations } from "../lib/folders";
 
 export default function FolderDetail() {
-  const { theme } = useTheme();
   const navigate = useNavigate();
+  const { plan } = useApp();
   const { folderId } = useParams<{ folderId: string }>();
 
   const [folder, setFolder] = useState<Folder | null>(null);
@@ -82,73 +84,75 @@ export default function FolderDetail() {
     if (ok) setFolder({ ...folder, presentations: newOrder });
   };
 
-  const mutedClass = theme === "dark" ? "text-dark-text-muted" : "text-light-text-muted";
-  const headerClass = theme === "dark" ? "border-dark-border" : "border-light-border";
-  const cardClass =
-    theme === "dark" ? "bg-dark-card border-dark-border hover:border-primary/40" : "bg-light-card border-light-border hover:border-primary/40 shadow-sm";
-  const chipClass = theme === "dark" ? "bg-dark-card2 hover:bg-dark-border" : "bg-light-card2 hover:bg-light-border";
-  const inputClass = theme === "dark" ? "bg-dark-surface border-dark-border2" : "bg-light-surface border-light-border2";
-  const badgeClass = theme === "dark" ? "bg-primary-soft text-primary-light" : "bg-primary/10 text-primary";
+  if (loading) return <Page><Spinner /></Page>;
+  if (!folder)
+    return (
+      <Page>
+        <EmptyState
+          icon={FolderX}
+          title="Departamento não encontrado"
+          action={<Button variant="secondary" icon={ArrowLeft} onClick={() => navigate("/folders")}>Departamentos</Button>}
+        />
+      </Page>
+    );
 
-  if (loading) return <div className="flex-1 min-h-0 flex items-center justify-center">Carregando...</div>;
-  if (!folder) return <div className="flex-1 min-h-0 flex items-center justify-center">Departamento não encontrado</div>;
+  const limit = plan.presentationLimit;
+  const full = limit !== null && folder.presentations.length >= limit;
+  const last = folder.presentations.length - 1;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
-      <div className={`border-b ${headerClass} px-8 py-5 shrink-0`}>
-        <button
-          onClick={() => navigate("/folders")}
-          className={`inline-flex items-center gap-2 px-3 py-1.5 -ml-3 mb-3 rounded-lg text-sm font-medium transition ${chipClass}`}
-        >
-          <ArrowLeft size={14} />
-          Departamentos
-        </button>
-        <h1 className="text-xl font-bold mb-4">{folder.name}</h1>
+    <Page width={1040}>
+      <Button variant="ghost" size="sm" icon={ArrowLeft} className="-ml-2 mb-3" onClick={() => navigate("/folders")}>
+        Departamentos
+      </Button>
+      <PageHeader
+        eyebrow="Departamento"
+        title={folder.name}
+        actions={<span className="text-caption text-fg-subtle">{limit === null ? `${folder.presentations.length} apresentações` : `${folder.presentations.length}/${limit} apresentações`}</span>}
+      />
 
-        <div className={`flex items-center gap-2 rounded-lg border p-1.5 ${inputClass}`}>
-          <input
-            type="text"
-            placeholder="Nome da nova apresentação..."
-            value={newPresName}
-            onChange={(e) => setNewPresName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleCreatePresentation()}
-            className="flex-1 bg-transparent outline-none text-sm px-2.5 py-1.5"
-          />
-          <button
-            onClick={handleCreatePresentation}
-            disabled={!newPresName.trim() || folder.presentations.length >= 20}
-            className="px-4 py-2 rounded-md text-sm font-semibold bg-primary text-white hover:bg-primary-dark transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
-          >
-            <Plus size={14} weight="bold" />
-            Criar
-          </button>
+      <Card className="p-4 mb-6 flex items-center gap-2">
+        <TextInput
+          placeholder="Nome da nova apresentação…"
+          value={newPresName}
+          onChange={(e) => setNewPresName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleCreatePresentation()}
+          disabled={full}
+        />
+        <Button icon={Plus} onClick={handleCreatePresentation} disabled={!newPresName.trim() || full}>
+          Criar
+        </Button>
+      </Card>
+
+      {full && (
+        <div className="mb-5">
+          <PlanHint>
+            Este departamento chegou ao limite de {limit} apresentações do plano {plan.name}.
+          </PlanHint>
         </div>
-        <p className={`text-[11px] mt-1.5 ${mutedClass}`}>{folder.presentations.length}/20 apresentações</p>
-      </div>
+      )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-8 py-7">
-        {actionMsg && (
-          <div className="mb-5 rounded-lg bg-success/15 border border-success/30 text-success px-4 py-2.5 text-sm font-medium">{actionMsg}</div>
-        )}
-        {error && <div className="mb-5 rounded-lg bg-danger/15 border border-danger/30 text-danger px-4 py-2.5 text-sm font-medium">{error}</div>}
+      {(actionMsg || error) && (
+        <div className="mb-5">
+          {actionMsg && <Notice tone="success">{actionMsg}</Notice>}
+          {error && <Notice tone="danger">{error}</Notice>}
+        </div>
+      )}
 
-        {folder.presentations.length === 0 ? (
-          <div className="rounded-xl border-2 border-dashed border-primary/30 p-12 text-center">
-            <p className="text-lg font-bold mb-2">Nenhuma apresentação</p>
-            <p className={`text-sm ${mutedClass}`}>Crie uma nova para começar!</p>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {folder.presentations.map((pres, i) => (
-              <div key={pres.id} className={`rounded-xl border p-4 flex items-center gap-4 transition-all ${cardClass}`}>
-                <div className={`w-10 h-10 rounded-lg grid place-items-center shrink-0 ${badgeClass}`}>
-                  <CardsThree size={18} />
-                </div>
+      {folder.presentations.length === 0 ? (
+        <Card>
+          <EmptyState icon={Presentation} title="Nenhuma apresentação" description="Crie a primeira no campo acima." />
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          {folder.presentations.map((pres, i) => (
+            <Card key={pres.id} className="p-4 flex items-center gap-4 hover:border-border-strong transition-colors">
+              <IconTile icon={GalleryHorizontalEnd} tone="brand" />
 
-                {editingId === pres.id ? (
-                  <input
+              {editingId === pres.id ? (
+                <div className="flex-1 min-w-0">
+                  <TextInput
                     autoFocus
-                    type="text"
                     value={editingName}
                     onChange={(e) => setEditingName(e.target.value)}
                     onKeyDown={(e) => {
@@ -156,70 +160,40 @@ export default function FolderDetail() {
                       if (e.key === "Escape") setEditingId(null);
                     }}
                     onBlur={() => handleRenamePresentation(pres.id)}
-                    className={`flex-1 rounded-lg border px-3 py-1.5 outline-none focus:ring-1 focus:ring-primary text-sm ${inputClass}`}
                   />
-                ) : (
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-[15px] truncate">{pres.name}</h3>
-                    <p className={`text-xs ${mutedClass}`}>
-                      {pres.slides.length} slide{pres.slides.length !== 1 ? "s" : ""}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex gap-1.5 shrink-0">
-                  <button
-                    onClick={() => navigate(`/folders/${folder.id}/presentations/${pres.id}/edit`)}
-                    className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition ${chipClass}`}
-                  >
-                    Editar
-                  </button>
-                  <button
-                    onClick={() => navigate(`/folders/${folder.id}/presentations/${pres.id}/present`)}
-                    className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-primary text-white hover:bg-primary-dark transition flex items-center gap-1.5"
-                  >
-                    <Broadcast size={14} />
-                    Apresentar
-                  </button>
-                  <button
-                    onClick={() => {
-                      setEditingId(pres.id);
-                      setEditingName(pres.name);
-                    }}
-                    className={`w-9 h-9 rounded-lg grid place-items-center transition ${chipClass}`}
-                    title="Renomear"
-                  >
-                    <PencilSimple size={15} />
-                  </button>
-                  <button
-                    onClick={() => handleMoveUp(i)}
-                    disabled={i === 0}
-                    className={`w-9 h-9 rounded-lg grid place-items-center transition ${i === 0 ? "opacity-30 cursor-not-allowed" : chipClass}`}
-                    title="Subir"
-                  >
-                    <CaretUp size={15} />
-                  </button>
-                  <button
-                    onClick={() => handleMoveDown(i)}
-                    disabled={i >= folder.presentations.length - 1}
-                    className={`w-9 h-9 rounded-lg grid place-items-center transition ${i >= folder.presentations.length - 1 ? "opacity-30 cursor-not-allowed" : chipClass}`}
-                    title="Descer"
-                  >
-                    <CaretDown size={15} />
-                  </button>
-                  <button
-                    onClick={() => handleDeletePresentation(pres.id)}
-                    className="w-9 h-9 rounded-lg grid place-items-center transition text-danger hover:bg-danger/15"
-                    title="Excluir"
-                  >
-                    <Trash size={15} />
-                  </button>
                 </div>
+              ) : (
+                <div className="flex-1 min-w-0">
+                  <h3 className="m-0 text-title-sm text-fg truncate">{pres.name}</h3>
+                  <p className="m-0 text-caption text-fg-subtle">
+                    {pres.slides.length} {pres.slides.length === 1 ? "slide" : "slides"}
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1 shrink-0">
+                <Button variant="secondary" size="sm" icon={Pencil} onClick={() => navigate(`/folders/${folder.id}/presentations/${pres.id}/edit`)}>
+                  Editar
+                </Button>
+                <Button size="sm" icon={Cast} className="mr-2" onClick={() => navigate(`/folders/${folder.id}/presentations/${pres.id}/present`)}>
+                  Apresentar
+                </Button>
+                <IconButton
+                  icon={Pencil}
+                  label="Renomear"
+                  onClick={() => {
+                    setEditingId(pres.id);
+                    setEditingName(pres.name);
+                  }}
+                />
+                <IconButton icon={ChevronUp} label="Subir" onClick={() => handleMoveUp(i)} disabled={i === 0} />
+                <IconButton icon={ChevronDown} label="Descer" onClick={() => handleMoveDown(i)} disabled={i >= last} />
+                <IconButton icon={Trash2} label="Excluir" className="text-danger hover:text-danger hover:bg-danger-soft" onClick={() => handleDeletePresentation(pres.id)} />
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </Page>
   );
 }
