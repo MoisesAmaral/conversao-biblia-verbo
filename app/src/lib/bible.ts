@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { desktop } from "./desktop";
 
 export interface Version { id: string; name: string; abbreviation: string; }
 export interface BibleBook { id: string; name: string; abbreviation: string; testament: "OT" | "NT"; order_num: number; chapters_count: number; }
@@ -23,6 +24,11 @@ function dedupeVerses(verses: Verse[]): Verse[] {
 }
 
 export async function fetchVerses(bookOrderNum: number, chapterNum: number, versionId: string): Promise<Verse[]> {
+  // App Windows: versão baixada no computador, sem precisar de internet.
+  if (desktop) {
+    const local = await desktop.bible.chapter(versionId, bookOrderNum, chapterNum);
+    if (local && local.length > 0) return local;
+  }
   const { data: book } = await supabase.from("books").select("id").eq("order_num", bookOrderNum).single();
   if (!book) return [];
 

@@ -16,6 +16,8 @@ export interface PlanInfo {
   churchLogo: boolean;
   slideImages: boolean;
   prioritySupport: boolean;
+  /** Computadores com o app Windows (offline). Precisa bater com plan_device_limit() no banco. */
+  desktopDevices: number;
   features: string[];
   checkoutUrl: string;
 }
@@ -34,9 +36,11 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     churchLogo: false,
     slideImages: false,
     prioritySupport: false,
+    desktopDevices: 0,
     features: [
       "Bíblia em todas as versões e Harpa Cristã",
       "Tela 2 com Preview e Programa",
+      "Uso pelo navegador",
       "Fila Ao vivo e ordem do culto",
       "Temas Escuro e Claro",
       "3 departamentos, até 10 apresentações cada",
@@ -55,8 +59,10 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     churchLogo: true,
     slideImages: false,
     prioritySupport: false,
+    desktopDevices: 1,
     features: [
       "Tudo do Semente",
+      "App para Windows offline em 1 computador",
       "Logo e nome da igreja na Tela 2",
       "4 temas de projeção",
       "10 departamentos, até 20 apresentações cada",
@@ -75,8 +81,10 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     churchLogo: true,
     slideImages: true,
     prioritySupport: true,
+    desktopDevices: 2,
     features: [
       "Tudo do Videira",
+      "App para Windows offline em 2 computadores",
       "Departamentos e apresentações ilimitados",
       "Imagem de fundo nos slides",
       "Suporte prioritário no WhatsApp",
@@ -84,6 +92,11 @@ export const PLANS: Record<PlanId, PlanInfo> = {
     checkoutUrl: import.meta.env.VITE_CHECKOUT_CEDRO ?? "",
   },
 };
+
+/** Instalador do app Windows (GitHub Releases: sempre a versão mais recente). */
+export const DESKTOP_DOWNLOAD_URL =
+  import.meta.env.VITE_DESKTOP_DOWNLOAD_URL ||
+  "https://github.com/MoisesAmaral/biblia-verbo-releases/releases/latest/download/Biblia-Verbo-Setup.exe";
 
 export const PLAN_ORDER: PlanId[] = ["semente", "videira", "cedro"];
 

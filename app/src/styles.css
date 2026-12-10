@@ -98,3 +98,10 @@
   border: 3px solid rgb(var(--surface));
   box-shadow: 0 0 0 1px rgb(var(--brand));
 }
+
+/* App Windows (html.is-desktop): faixa de 32px da barra de título no topo. */
+.app-drag { -webkit-app-region: drag; }
+.app-no-drag, .app-drag button, .app-drag a { -webkit-app-region: no-drag; }
+html.is-desktop body { padding-top: 32px; }
+html.is-desktop .h-screen { height: calc(100vh - 32px); }
+html.is-desktop .fixed.inset-0 { top: 32px; }

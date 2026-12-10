@@ -1,0 +1,63 @@
+{
+  "name": "biblia-verbo-desktop",
+  "productName": "Bíblia Verbo",
+  "version": "2.0.0",
+  "description": "Bíblia Verbo para Windows: o app web com Bíblia offline e licença por computador",
+  "author": "Moises Amaral",
+  "private": true,
+  "main": "out/main.js",
+  "scripts": {
+    "build:renderer": "cd ../app && npx vite build --mode desktop --outDir ../desktop/renderer --emptyOutDir",
+    "build:main": "tsc -p tsconfig.json",
+    "build": "npm run build:renderer && npm run build:main",
+    "dev": "npm run build:main && cross-env BV_DEV_URL=http://localhost:5173 electron .",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder --win --publish never",
+    "release": "npm run build && electron-builder --win --publish always"
+  },
+  "build": {
+    "appId": "br.com.bibliaverbo.desktop",
+    "productName": "Bíblia Verbo",
+    "artifactName": "Biblia-Verbo-Setup.${ext}",
+    "files": [
+      "out/**/*",
+      "renderer/**/*",
+      "resources/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Bíblia Verbo"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MoisesAmaral",
+        "repo": "biblia-verbo-releases",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "cross-env": "^10.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

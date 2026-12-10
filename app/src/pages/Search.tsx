@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search as SearchIcon, Cast, ArrowLeft, BookOpen, SearchX } from "lucide-react";
 import { Button, Card, EmptyState, Input, Page, PageHeader, SectionLabel, Segmented, Spinner } from "../components/ui";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { parseReference, searchVersesRemote, FlatVerse } from "../lib/search";
+import { parseReference, searchVerses, FlatVerse } from "../lib/search";
 import { fetchVerses } from "../lib/bible";
 import { useApp } from "../context/AppContext";
 import { presentationBus } from "../lib/presentationBus";
@@ -61,7 +61,7 @@ export default function Search() {
         setReferenceMatch(null);
       }
 
-      const found = await searchVersesRemote(debouncedQuery, scope, currentVersion.id);
+      const found = await searchVerses(debouncedQuery, scope, currentVersion.id);
       if (!cancelled) setResults(found);
       if (!cancelled) setLoading(false);
     })();

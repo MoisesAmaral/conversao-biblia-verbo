@@ -6,7 +6,7 @@ import { AuthLayout } from "../components/AuthLayout";
 import { Button, Field, IconButton, Notice, TextInput } from "../components/ui";
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, licenseNotice } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const to = searchParams.get("to") || "/";
@@ -105,6 +105,7 @@ export default function Login() {
         )}
 
         {error && <Notice tone="danger">{error}</Notice>}
+        {!error && licenseNotice && <Notice tone="warning">{licenseNotice}</Notice>}
 
         <Button type="submit" size="lg" block loading={loading} disabled={!email || !password || loading}>
           {loading ? "Entrando…" : "Entrar"}

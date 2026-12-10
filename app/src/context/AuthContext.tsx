@@ -3,12 +3,24 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { claimSession, heartbeatSession, releaseSession } from "../lib/sessionGuard";
 import { presentationBus } from "../lib/presentationBus";
+import { cacheClear, desktop, isDesktop, LicensePayload, licenseErrorMessage, WEB_APP_URL } from "../lib/desktop";
 
 /** Sem mexer no app por este tempo (e sem Tela 2 aberta), a conta sai. */
 const IDLE_LOGOUT_MS = 60 * 60_000;
 const IDLE_WARNING_MS = 55 * 60_000;
 /** Presença no banco expira em 5 min; renovamos bem antes disso. */
 const HEARTBEAT_EVERY_MS = 60_000;
+/** App Windows: com internet, reconfirma a licença de tempos em tempos. */
+const LICENSE_REFRESH_MS = 6 * 60 * 60_000;
+
+/**
+ * App Windows sem internet e sem sessão do Supabase guardada: entra com os dados
+ * da licença assinada. Só id e e-mail são usados offline; chamadas ao Supabase
+ * falham e cada tela cai na cópia local.
+ */
+function offlineSession(p: LicensePayload): Session {
+  return { access_token: "", refresh_token: "", expires_in: 0, token_type: "bearer", user: { id: p.sub, email: p.email ?? undefined } } as unknown as Session;
+}
 
 export interface SessionBlock {
   deviceLabel: string | null;
@@ -24,6 +36,8 @@ interface AuthContextType {
   updatePassword: (password: string) => Promise<{ error: string | null }>;
   idleWarning: boolean;
   continueSession: () => Promise<void>;
+  /** App Windows: por que a licença foi recusada (mostrado na tela de login). */
+  licenseNotice: string | null;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -44,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [idleWarning, setIdleWarning] = useState(false);
+  const [licenseNotice, setLicenseNotice] = useState<string | null>(null);
   const lastActivityAt = useRef(Date.now());
   const lastHeartbeatAt = useRef(0);
 
@@ -58,6 +73,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isRecoveryLanding = window.location.pathname === "/reset-password";
 
     supabase.auth.getSession().then(async ({ data }) => {
+      if (desktop) {
+        // Windows: a licença do computador substitui a sessão única do navegador.
+        const local = await desktop.license.get();
+        if (data.session) {
+          const r = await desktop.license.refresh(data.session.access_token, false);
+          if (r.ok || ((r.error === "offline" || r.error === "server_error" || r.error === "not_authenticated") && local.status === "valid")) {
+            setSession(data.session);
+          } else if (r.error === "offline" || r.error === "server_error") {
+            setLicenseNotice(licenseErrorMessage(r));
+          } else {
+            await desktop.license.clear();
+            await supabase.auth.signOut({ scope: "local" });
+            setLicenseNotice(licenseErrorMessage(r));
+          }
+        } else if (local.status === "valid") {
+          setSession(offlineSession(local.payload));
+        } else if (local.status === "expired" || local.status === "clock") {
+          setLicenseNotice("A licença deste computador precisa ser confirmada. Conecte à internet e entre de novo.");
+        }
+        setLoading(false);
+        return;
+      }
       if (data.session && !isRecoveryLanding) {
         // Reafirma a sessão deste dispositivo (idempotente pro mesmo session_id).
         // Só falha de verdade se um admin liberou a vaga e outra máquina assumiu
@@ -74,7 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // Windows offline: a sessão inicial vazia não derruba quem entrou pela licença.
+      if (isDesktop && !newSession && event !== "SIGNED_OUT") return;
       setSession(newSession);
       if (newSession) lastActivityAt.current = Date.now();
     });
@@ -90,8 +129,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Tela 2 aberta a sessão é mantida viva o tempo todo, e sem ela a conta só sai
   // depois de 1 hora parada. A própria Tela 2 (/presentation) não conta
   // inatividade nem mostra aviso — ela fica no projetor, ninguém clica nela.
+  // App Windows: reconfirma a licença enquanto aberto (cancelamento, reembolso, PC desativado).
   useEffect(() => {
-    if (!session) {
+    const d = desktop;
+    if (!d || !session?.access_token) return;
+    const timer = window.setInterval(async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return;
+      const r = await d.license.refresh(data.session.access_token, false);
+      if (!r.ok && r.error !== "offline" && r.error !== "server_error" && r.error !== "not_authenticated") {
+        await d.license.clear();
+        cacheClear();
+        await supabase.auth.signOut({ scope: "local" });
+        setLicenseNotice(licenseErrorMessage(r));
+        setSession(null);
+      }
+    }, LICENSE_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [session?.access_token]);
+
+  useEffect(() => {
+    if (!session || isDesktop) {
       setIdleWarning(false);
       return;
     }
@@ -150,8 +208,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session?.access_token]);
 
   const signIn: AuthContextType["signIn"] = async (email, password) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: signed, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: translateAuthError(error.message) };
+
+    if (desktop) {
+      // Login explícito no Windows: ativa este computador (ocupa uma vaga do plano).
+      const r = await desktop.license.refresh(signed.session!.access_token, true);
+      if (!r.ok) {
+        await supabase.auth.signOut({ scope: "local" });
+        return { error: licenseErrorMessage(r) };
+      }
+      setLicenseNotice(null);
+      return { error: null };
+    }
 
     const claim = await claimSession();
     if (!claim.ok) {
@@ -166,6 +235,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    if (desktop) {
+      // Sair não libera a vaga do computador (isso é pelo web); só apaga a licença local.
+      await desktop.license.clear();
+      cacheClear();
+      await supabase.auth.signOut({ scope: "local" });
+      setSession(null);
+      return;
+    }
     await releaseSession();
     await supabase.auth.signOut({ scope: "local" });
   };
@@ -182,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const sendPasswordReset: AuthContextType["sendPasswordReset"] = async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${isDesktop ? WEB_APP_URL : window.location.origin}/reset-password`,
     });
     return { error: error ? translateAuthError(error.message) : null };
   };
@@ -193,7 +270,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, loading, signIn, signOut, sendPasswordReset, updatePassword, idleWarning, continueSession }}>
+    <AuthContext.Provider value={{ session, loading, signIn, signOut, sendPasswordReset, updatePassword, idleWarning, continueSession, licenseNotice }}>
       {children}
     </AuthContext.Provider>
   );
