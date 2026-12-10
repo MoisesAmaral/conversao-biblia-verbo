@@ -63,6 +63,9 @@ export default function Settings() {
   const { mode, setMode } = useTheme();
   const { session, signOut } = useAuth();
   const { profile, refreshProfile, presentationActive, openPresentation, closePresentation, toggleFullscreen, plan, subscriptionStatus, accessUntil, isAdmin } = useApp();
+  // Quem já assina troca de plano ou cancela na área da Hotmart; um checkout novo criaria uma 2ª assinatura.
+  const hasSubscription = !isAdmin && (subscriptionStatus === "active" || subscriptionStatus === "past_due");
+  const openSubscription = () => window.open(SUBSCRIPTION_URL, "_blank", "noopener");
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [section, setSection] = useState<Section>(() => (params.get("secao") === "plano" ? "plan" : "appearance"));
@@ -143,10 +146,16 @@ export default function Settings() {
                 {subscriptionStatus === "past_due" && <Pill tone="warning">Pagamento pendente</Pill>}
                 {subscriptionStatus === "canceled" && <Pill tone="danger">Cancelada</Pill>}
                 {(!subscriptionStatus || subscriptionStatus === "active") && <Pill tone="success">Ativa</Pill>}
-                <Button variant="secondary" iconRight={ExternalLink} onClick={() => window.open(SUBSCRIPTION_URL, "_blank", "noopener")}>
-                  Gerenciar assinatura
+                <Button variant="secondary" iconRight={ExternalLink} onClick={openSubscription}>
+                  {hasSubscription ? "Trocar plano ou cancelar" : "Minhas compras"}
                 </Button>
               </Card>
+              {hasSubscription && (
+                <p className="m-0 -mt-3 mb-6 text-caption text-fg-muted">
+                  A assinatura é gerenciada pela Hotmart. Em "Trocar plano ou cancelar", entre com o e-mail da compra e
+                  abra Minhas assinaturas. Ao cancelar, o acesso continua até o fim do período já pago.
+                </p>
+              )}
 
               <div className="grid gap-4 md:grid-cols-3">
                 {PLAN_ORDER.map((id) => {
@@ -175,7 +184,7 @@ export default function Settings() {
                       {current ? (
                         <Button variant="secondary" block disabled>Plano atual</Button>
                       ) : p.checkoutUrl ? (
-                        <Button block variant={featured ? "primary" : "secondary"} onClick={() => window.open(p.checkoutUrl, "_blank", "noopener")}>
+                        <Button block variant={featured ? "primary" : "secondary"} onClick={() => (hasSubscription ? openSubscription() : window.open(p.checkoutUrl, "_blank", "noopener"))}>
                           {PLAN_ORDER.indexOf(id) > PLAN_ORDER.indexOf(plan.id) ? `Mudar para ${p.name}` : `Trocar para ${p.name}`}
                         </Button>
                       ) : (
@@ -186,7 +195,9 @@ export default function Settings() {
                 })}
               </div>
               <p className="m-0 mt-4 text-caption text-fg-subtle">
-                A cobrança é mensal pela Hotmart. Ao trocar de plano, a mudança vale assim que o pagamento for confirmado.
+                {hasSubscription
+                  ? "Para trocar de plano, use \"Trocar plano ou cancelar\": a Hotmart ajusta a cobrança e o app muda de plano sozinho, sem uma segunda assinatura."
+                  : "A cobrança é mensal pela Hotmart. O plano vale assim que o pagamento for confirmado."}
               </p>
             </>
           )}
