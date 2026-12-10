@@ -5,6 +5,10 @@ import { presentationBus } from "../lib/presentationBus";
 import { useAuth } from "./AuthContext";
 import { planOf, PlanInfo, SubscriptionStatus } from "../lib/plans";
 import { hydrateCloudPrefs } from "../lib/cloudPrefs";
+import { cacheGet, cacheSet, desktop } from "../lib/desktop";
+
+type AccountRow = { role: string | null; plan: string | null; subscription_status: string | null; access_until: string | null };
+interface OfflineSnapshot { userId: string; versions: Version[]; books: BibleBook[]; profile: Profile | null; status: AccountRow | null }
 
 export interface Profile {
   id: string;
@@ -130,12 +134,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLoading(true);
       setError(null);
       try {
-        const [vs, bs, p, statusRes] = await Promise.all([
+        const userId = session!.user.id;
+        let [vs, bs, p, statusRes] = await Promise.all([
           fetchVersions(),
           fetchBooks(),
-          loadProfile(session!.user.id),
-          supabase.from("account_status").select("role, plan, subscription_status, access_until").eq("id", session!.user.id).maybeSingle(),
+          loadProfile(userId).catch(() => null),
+          supabase.from("account_status").select("role, plan, subscription_status, access_until").eq("id", userId).maybeSingle(),
         ]);
+        if (desktop) {
+          // App Windows: guarda o que veio do servidor; sem internet, usa a última cópia.
+          if (vs.length > 0 && bs.length > 0 && statusRes.data) {
+            cacheSet("app", { userId, versions: vs, books: bs, profile: p, status: statusRes.data } satisfies OfflineSnapshot);
+          } else {
+            const snap = cacheGet<OfflineSnapshot>("app");
+            if (snap && snap.userId === userId) {
+              // Offline só servem as versões baixadas neste computador.
+              const local = new Set(await desktop.bible.list());
+              vs = snap.versions.filter((v) => local.has(v.id));
+              bs = snap.books;
+              p = snap.profile;
+              statusRes = { ...statusRes, data: snap.status, error: null } as typeof statusRes;
+            }
+          }
+        }
         if (cancelled) return;
         setVersions(vs);
         setBooks(bs);

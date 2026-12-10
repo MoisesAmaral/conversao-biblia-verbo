@@ -128,7 +128,7 @@ export const features = [
   {
     icon: WifiSlash,
     title: "Funciona sem internet",
-    description: "No Windows, baixe a Bíblia e projete mesmo com o Wi-Fi do templo fora do ar.",
+    description: "No app para Windows (Videira e Cedro), baixe a Bíblia e projete mesmo com o Wi-Fi do templo fora do ar.",
     span: "lg:col-span-2",
   },
   {
@@ -162,6 +162,7 @@ export const plans = [
     items: [
       "Bíblia em 4 versões e Harpa Cristã",
       "Tela 2 com Preview e Programa",
+      "Uso pelo navegador",
       "Ordem do culto e fila Ao vivo",
       "Temas Escuro e Claro",
       "3 departamentos, até 10 apresentações cada",
@@ -177,6 +178,7 @@ export const plans = [
     featured: true,
     items: [
       "Tudo do Semente, e mais:",
+      "App para Windows offline em 1 computador",
       "Logo e nome da igreja na tela",
       "Os 4 temas de projeção",
       "10 departamentos, até 20 apresentações cada",
@@ -192,6 +194,7 @@ export const plans = [
     featured: false,
     items: [
       "Tudo do Videira, e mais:",
+      "App para Windows offline em 2 computadores",
       "Departamentos e apresentações ilimitados",
       "Imagem de fundo nos slides",
       "Suporte prioritário no WhatsApp",
@@ -204,6 +207,8 @@ export const planMatrix: [string, string | boolean, string | boolean, string | b
   ["Bíblia (4 versões) e Harpa Cristã", true, true, true],
   ["Tela 2 com Preview e Programa", true, true, true],
   ["Ordem do culto e fila Ao vivo", true, true, true],
+  ["Uso pelo navegador", true, true, true],
+  ["App para Windows (funciona sem internet)", false, "1 computador", "2 computadores"],
   ["Temas de projeção", "2", "4", "4"],
   ["Logo e nome da igreja na tela", false, true, true],
   ["Departamentos", "3", "10", "Ilimitados"],
@@ -229,7 +234,7 @@ export const faqs = [
   {
     question: "Preciso instalar alguma coisa?",
     answer:
-      "Não necessariamente. Dá para usar direto no navegador, em app.bibliaverbo.com.br. Se preferir, instale o app para Windows, que também funciona sem internet depois de baixar a Bíblia.",
+      "Não necessariamente. Dá para usar direto no navegador, em app.bibliaverbo.com.br. Nos planos Videira e Cedro você também pode instalar o app para Windows, que funciona sem internet depois de baixar a Bíblia.",
   },
   {
     question: "Funciona em TV, projetor ou telão?",
@@ -239,7 +244,7 @@ export const faqs = [
   {
     question: "Funciona sem internet?",
     answer:
-      "No app para Windows, sim: baixe a versão da Bíblia que a igreja usa e projete mesmo sem conexão. A versão de navegador precisa de internet para entrar.",
+      "No app para Windows (planos Videira e Cedro), sim: baixe a versão da Bíblia que a igreja usa e projete mesmo sem conexão. Basta conectar uma vez por mês para confirmar a assinatura. A versão de navegador precisa de internet.",
   },
   {
     question: "Como funciona a assinatura?",
@@ -254,7 +259,7 @@ export const faqs = [
   {
     question: "Posso usar em mais de um computador?",
     answer:
-      "A conta funciona em um computador por vez. Para trocar, é só entrar no outro: a sessão anterior é encerrada automaticamente.",
+      "No navegador, a conta funciona em um computador por vez: entrar em outro encerra a sessão anterior. O app para Windows fica ativado em 1 computador no Videira e em 2 no Cedro, e você troca de computador pelas Configurações.",
   },
   {
     question: "Tem a Harpa Cristã?",

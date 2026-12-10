@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Cast, Maximize, X, ArrowLeft, Palette, Type, Keyboard, CircleUser, Sun, Moon, Monitor, SunMoon, Check, LogOut, Gem, ExternalLink, Lock } from "lucide-react";
+import { Cast, Maximize, X, ArrowLeft, Palette, Type, Keyboard, CircleUser, Sun, Moon, Monitor, SunMoon, Check, LogOut, Gem, ExternalLink, Lock, Laptop } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useTheme, ThemeMode } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
@@ -9,11 +9,13 @@ import { supabase } from "../lib/supabase";
 import { Button, Card, cn, Kbd, Pill, Segmented, Slider, Toggle } from "../components/ui";
 import { PLAN_ORDER, PLANS, SUBSCRIPTION_URL, minPlanFor } from "../lib/plans";
 import { PROJ_THEMES, ProjectionTheme } from "../components/projection";
+import DesktopAppSection from "../components/DesktopAppSection";
 
-type Section = "plan" | "appearance" | "screens" | "themes" | "fonts" | "shortcuts" | "account";
+type Section = "plan" | "windows" | "appearance" | "screens" | "themes" | "fonts" | "shortcuts" | "account";
 
 const SECTIONS: { key: Section; label: string; icon: LucideIcon }[] = [
   { key: "plan", label: "Plano", icon: Gem },
+  { key: "windows", label: "App para Windows", icon: Laptop },
   { key: "appearance", label: "Aparência", icon: SunMoon },
   { key: "screens", label: "Telas e saída", icon: Cast },
   { key: "themes", label: "Temas de projeção", icon: Palette },
@@ -59,6 +61,10 @@ function Row({ title, desc, children }: { title: string; desc?: string; children
   );
 }
 
+function sectionFromParam(v: string | null): Section | null {
+  return v === "plano" ? "plan" : v === "windows" ? "windows" : null;
+}
+
 export default function Settings() {
   const { mode, setMode } = useTheme();
   const { session, signOut } = useAuth();
@@ -68,7 +74,7 @@ export default function Settings() {
   const openSubscription = () => window.open(SUBSCRIPTION_URL, "_blank", "noopener");
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [section, setSection] = useState<Section>(() => (params.get("secao") === "plano" ? "plan" : "appearance"));
+  const [section, setSection] = useState<Section>(() => sectionFromParam(params.get("secao")) ?? "appearance");
 
   const [safeMargins, setSafeMargins] = useState(profile?.safe_margins ?? true);
   const [autoFitFont, setAutoFitFont] = useState(profile?.auto_fit_font ?? true);
@@ -77,7 +83,8 @@ export default function Settings() {
   const [defaultFontSize, setDefaultFontSize] = useState(profile?.default_font_size ?? 72);
 
   useEffect(() => {
-    if (params.get("secao") === "plano") setSection("plan");
+    const s = sectionFromParam(params.get("secao"));
+    if (s) setSection(s);
   }, [params]);
 
   const persist = async (patch: Record<string, unknown>) => {
@@ -199,6 +206,13 @@ export default function Settings() {
                   ? "Para trocar de plano, use \"Trocar plano ou cancelar\": a Hotmart ajusta a cobrança e o app muda de plano sozinho, sem uma segunda assinatura."
                   : "A cobrança é mensal pela Hotmart. O plano vale assim que o pagamento for confirmado."}
               </p>
+            </>
+          )}
+
+          {section === "windows" && (
+            <>
+              <SectionHead title="App para Windows" desc="Instale no computador da igreja e projete mesmo sem internet." />
+              <DesktopAppSection />
             </>
           )}
 

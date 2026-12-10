@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { Logo } from "../Logo";
 import { BookOpen, Folder, House, LineChart, LucideIcon, Moon, Music, Radio, ShieldCheck, SlidersHorizontal, Sun } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useApp } from "../../context/AppContext";
@@ -19,13 +20,12 @@ function initials(name: string) {
   return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
-/** Marca: "Verbo" em serif + rótulo BÍBLIA. Compacta: só o "V". */
+/** Marca horizontal (V + nome). Compacta: só a marca. */
 export function BrandMark({ compact }: { compact?: boolean }) {
-  if (compact) return <div className="h-10 grid place-items-center mb-2 font-serif font-semibold text-[22px] leading-none text-fg">V</div>;
+  if (compact) return <div className="h-10 grid place-items-center mb-2"><Logo variant="mark" className="h-8 w-8" /></div>;
   return (
-    <div className="flex items-baseline gap-1.5 px-3 pb-[18px] font-serif font-semibold text-[22px] leading-6 text-fg">
-      Verbo
-      <span className="font-sans font-bold text-[11px] leading-4 tracking-[0.1em] uppercase text-brand">Bíblia</span>
+    <div className="px-3 pb-[18px]">
+      <Logo className="h-8 w-auto" />
     </div>
   );
 }

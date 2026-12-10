@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { BibleBook } from "./bible";
+import { desktop, LocalVersionData } from "./desktop";
 
 export interface FlatVerse {
   bookOrderNum: number;
@@ -90,4 +91,55 @@ export async function searchVersesRemote(query: string, scope: "ALL" | "OT" | "N
         reference: `${book.name} ${chapterNum}:${row.number}`,
       };
     });
+}
+
+/** App Windows: índice da versão baixada, montado uma vez por versão. */
+const localIndex = new Map<string, { verse: FlatVerse; norm: string }[]>();
+
+async function loadLocalIndex(versionId: string) {
+  if (localIndex.has(versionId)) return localIndex.get(versionId)!;
+  const data: LocalVersionData | null = desktop ? await desktop.bible.data(versionId) : null;
+  if (!data) return null;
+  const rows: { verse: FlatVerse; norm: string }[] = [];
+  for (const book of data.books) {
+    const chapters = data.chapters[book.order_num] ?? {};
+    for (const [chapterNum, verses] of Object.entries(chapters)) {
+      for (const v of verses) {
+        rows.push({
+          norm: normalizeAccents(v.text),
+          verse: {
+            bookOrderNum: book.order_num,
+            bookName: book.name,
+            bookAbbr: book.abbreviation,
+            testament: book.testament,
+            chapterNum: Number(chapterNum),
+            verseNumber: v.number,
+            text: v.text,
+            reference: `${book.name} ${chapterNum}:${v.number}`,
+          },
+        });
+      }
+    }
+  }
+  localIndex.set(versionId, rows);
+  return rows;
+}
+
+/** Busca por palavra: no Windows, na versão baixada (sem internet); senão, no servidor. */
+export async function searchVerses(query: string, scope: "ALL" | "OT" | "NT", versionId: string): Promise<FlatVerse[]> {
+  if (desktop) {
+    const rows = await loadLocalIndex(versionId);
+    if (rows) {
+      const q = normalizeAccents(query.trim());
+      const out: FlatVerse[] = [];
+      for (const r of rows) {
+        if ((scope === "ALL" || r.verse.testament === scope) && r.norm.includes(q)) {
+          out.push(r.verse);
+          if (out.length >= 200) break;
+        }
+      }
+      return out;
+    }
+  }
+  return searchVersesRemote(query, scope, versionId);
 }

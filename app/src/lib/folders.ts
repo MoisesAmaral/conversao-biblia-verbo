@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { Folder, FolderPresentation, Slide } from "../types";
+import { cacheGet, cacheSet, isDesktop } from "./desktop";
 
 export type { Folder, FolderPresentation };
 
@@ -13,12 +14,65 @@ function friendlyError(error: { message: string }, limitMsg: string, fallback: s
   return new Error(fallback);
 }
 
+/* ── App Windows: cópia local e fila de slides editados sem internet ───────── */
+
+interface PendingSlides { presentationId: string; slides: Slide[]; updatedAt: string }
+const PENDING_KEY = "pending-slides";
+const OFFLINE_MSG = "Sem internet. Criar, renomear ou apagar precisa de conexão; editar slides funciona e é enviado depois.";
+
+/** Envia os slides editados offline. Chamado ao voltar a internet e ao listar. */
+export async function flushPendingSlides(): Promise<void> {
+  const pending = cacheGet<PendingSlides[]>(PENDING_KEY) ?? [];
+  if (pending.length === 0) return;
+  const left: PendingSlides[] = [];
+  for (const item of pending) {
+    const { error } = await supabase
+      .from("presentations")
+      .update({ slides: item.slides, updated_at: item.updatedAt })
+      .eq("id", item.presentationId);
+    if (error) left.push(item);
+  }
+  cacheSet(PENDING_KEY, left);
+}
+
+if (isDesktop) window.addEventListener("online", () => void flushPendingSlides());
+
+function applyPending(folders: Folder[]): Folder[] {
+  const pending = cacheGet<PendingSlides[]>(PENDING_KEY) ?? [];
+  if (pending.length === 0) return folders;
+  const byId = new Map(pending.map((p) => [p.presentationId, p]));
+  return folders.map((f) => ({
+    ...f,
+    presentations: f.presentations.map((p) => {
+      const local = byId.get(p.id);
+      return local ? { ...p, slides: local.slides, updatedAt: local.updatedAt } : p;
+    }),
+  }));
+}
+
+function offlineError(): Error {
+  return new Error(OFFLINE_MSG);
+}
+
 export async function getFolders(): Promise<Folder[]> {
+  if (isDesktop) {
+    if (navigator.onLine) await flushPendingSlides();
+    const fresh = await fetchFolders();
+    if (fresh) {
+      cacheSet("folders", fresh);
+      return applyPending(fresh);
+    }
+    return applyPending(cacheGet<Folder[]>("folders") ?? []);
+  }
+  return (await fetchFolders()) ?? [];
+}
+
+async function fetchFolders(): Promise<Folder[] | null> {
   const { data: folderRows, error } = await supabase
     .from("folders")
     .select("id, name, position")
     .order("position", { ascending: true });
-  if (error || !folderRows) return [];
+  if (error || !folderRows) return null;
 
   const folderIds = folderRows.map((f) => f.id);
   let presRows: { id: string; folder_id: string; name: string; slides: Slide[]; updated_at: string }[] = [];
@@ -41,6 +95,7 @@ export async function getFolders(): Promise<Folder[]> {
 }
 
 export async function createFolder(name: string): Promise<Folder> {
+  if (isDesktop && !navigator.onLine) throw offlineError();
   const { count } = await supabase.from("folders").select("id", { count: "exact", head: true });
   const { data, error } = await supabase
     .from("folders")
@@ -69,6 +124,7 @@ export async function reorderFolders(orderedIds: string[]): Promise<boolean> {
 }
 
 export async function createPresentation(folderId: string, name: string): Promise<FolderPresentation> {
+  if (isDesktop && !navigator.onLine) throw offlineError();
   const { count } = await supabase
     .from("presentations")
     .select("id", { count: "exact", head: true })
@@ -104,9 +160,16 @@ export async function savePresentationSlides(
   presentationId: string,
   slides: Slide[],
 ): Promise<boolean> {
+  const updatedAt = new Date().toISOString();
   const { error } = await supabase
     .from("presentations")
-    .update({ slides, updated_at: new Date().toISOString() })
+    .update({ slides, updated_at: updatedAt })
     .eq("id", presentationId);
+  if (error && isDesktop) {
+    // Sem internet: guarda e envia quando voltar (vence a edição mais recente).
+    const pending = (cacheGet<PendingSlides[]>(PENDING_KEY) ?? []).filter((p) => p.presentationId !== presentationId);
+    cacheSet(PENDING_KEY, [...pending, { presentationId, slides, updatedAt }]);
+    return true;
+  }
   return !error;
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AppProvider, useApp } from "./context/AppContext";
@@ -6,6 +6,10 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import AppShell from "./components/AppShell";
 import SetupModal from "./components/SetupModal";
+import DesktopChrome from "./components/DesktopChrome";
+import { desktop, isDesktop, offlineAsset } from "./lib/desktop";
+import { supabase } from "./lib/supabase";
+import { downloadBibleVersion } from "./lib/offlineBible";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
@@ -31,8 +35,22 @@ const LiveQueue = lazy(() => import("./pages/LiveQueue"));
 const Settings = lazy(() => import("./pages/Settings"));
 
 function ShellApp() {
-  const { profile, isAdmin, isSeller } = useApp();
+  const { profile, isAdmin, isSeller, currentVersion, books } = useApp();
   const [showSetup, setShowSetup] = useState(false);
+
+  // App Windows, primeiro uso: baixa a versão padrão para já funcionar sem internet.
+  useEffect(() => {
+    if (!desktop || !currentVersion || books.length === 0 || !navigator.onLine) return;
+    desktop.bible.list().then((local) => {
+      if (local.length === 0) downloadBibleVersion(currentVersion, books, () => {}).catch(() => {});
+    });
+  }, [currentVersion?.id, books.length]);
+
+  // App Windows: guarda o logo da igreja enquanto há internet, para a Tela 2 offline.
+  useEffect(() => {
+    if (!desktop || !profile?.church_logo_path || !navigator.onLine) return;
+    void fetch(offlineAsset(supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl)).catch(() => {});
+  }, [profile?.church_logo_path]);
   // Administradores e vendedores usam painéis operacionais, não uma igreja.
   // Eles podem abrir Configurações depois, se desejarem personalizar o app.
   const needsSetup = profile !== null && !profile.church_name && !isAdmin && !isSeller;
@@ -128,6 +146,7 @@ function Root() {
 export default function App() {
   return (
     <ThemeProvider>
+      {isDesktop && window.location.pathname !== "/presentation" && <DesktopChrome />}
       <AuthProvider>
         <Root />
         <SessionIdleWarning />

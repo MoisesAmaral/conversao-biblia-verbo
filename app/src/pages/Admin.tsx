@@ -4,6 +4,7 @@ import { PLAN_ORDER, PLANS, PlanId } from "../lib/plans";
 import type { LucideIcon } from "lucide-react";
 import { Button, Card, EmptyState, Field, IconTile, Modal, Notice, Page, PageHeader, Pill, Segmented, Spinner, TextInput } from "../components/ui";
 import { supabase } from "../lib/supabase";
+import AdminDevicesModal from "../components/AdminDevicesModal";
 
 interface Metrics {
   total_purchases: number;
@@ -159,6 +160,8 @@ export default function Admin() {
     }
   };
 
+  const [devicesOf, setDevicesOf] = useState<{ id: string; email: string | null } | null>(null);
+
   const releaseAccountSession = async (id: string) => {
     const prevAccounts = accounts;
     setAccounts((prev) => prev.map((acc) => (acc.id === id ? { ...acc, session_device_label: null, session_claimed_at: null } : acc)));
@@ -289,6 +292,9 @@ export default function Admin() {
                     <div className="inline-flex gap-2">
                       <Button size="sm" variant={acc.is_active ? "danger-outline" : "secondary"} onClick={() => toggleActive(acc.id)}>
                         {acc.is_active ? "Desativar" : "Reativar"}
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => setDevicesOf({ id: acc.id, email: acc.email })}>
+                        Computadores
                       </Button>
                       {acc.session_device_label && (
                         <Button size="sm" variant="secondary" onClick={() => releaseAccountSession(acc.id)}>
@@ -436,6 +442,7 @@ export default function Admin() {
           </form>
         </Modal>
       )}
+      {devicesOf && <AdminDevicesModal userId={devicesOf.id} email={devicesOf.email} onClose={() => setDevicesOf(null)} />}
     </Page>
   );
 }

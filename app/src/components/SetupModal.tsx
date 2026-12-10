@@ -4,6 +4,7 @@ import { Button, Field, Modal, Notice, TextInput } from "./ui";
 import { PlanHint } from "./PlanHint";
 import { minPlanFor } from "../lib/plans";
 import { supabase } from "../lib/supabase";
+import { offlineAsset } from "../lib/desktop";
 import { useAuth } from "../context/AuthContext";
 import { useApp } from "../context/AppContext";
 
@@ -63,7 +64,7 @@ export default function SetupModal({ onClose }: Props) {
   }
 
   const currentLogoUrl = profile?.church_logo_path
-    ? supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl
+    ? offlineAsset(supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl)
     : null;
 
   return (

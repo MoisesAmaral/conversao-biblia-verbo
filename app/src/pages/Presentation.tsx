@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { supabase } from "../lib/supabase";
+import { offlineAsset } from "../lib/desktop";
 import { presentationBus } from "../lib/presentationBus";
 import { PresentVerseData } from "../types";
 import { PROJ_THEMES, ProjectionTheme } from "../components/projection";
+import { LOGO } from "../components/Logo";
 
 type Theme = ProjectionTheme;
 const THEME_STYLES = PROJ_THEMES;
@@ -26,7 +28,7 @@ export default function Presentation() {
 
   // Logo e nome da igreja na Tela 2: planos Videira e Cedro.
   const churchName = plan.churchLogo ? profile?.church_name ?? "" : "";
-  const churchLogo = plan.churchLogo && profile?.church_logo_path ? supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl : "";
+  const churchLogo = plan.churchLogo && profile?.church_logo_path ? offlineAsset(supabase.storage.from("church-logos").getPublicUrl(profile.church_logo_path).data.publicUrl) : "";
   const safeMargins = profile?.safe_margins ?? true;
   const autoFitFont = profile?.auto_fit_font ?? true;
   const transitionMode = profile?.transition ?? "fade";
@@ -97,7 +99,10 @@ export default function Presentation() {
   }, [autoFitFont, visible, blackout, verse?.text, verse?.title, fontSize]);
 
   // Temas fora do plano caem no Escuro.
-  const t = THEME_STYLES[plan.themes.includes(theme) ? theme : "dark"];
+  const themeKey = plan.themes.includes(theme) ? theme : "dark";
+  const t = THEME_STYLES[themeKey];
+  // Guia da marca: fundo escuro no tema Escuro, branca no Azul, colorida nos fundos claros.
+  const brandLogo = themeKey === "dark" ? LOGO.horizontalEscuro : themeKey === "blue" ? LOGO.horizontalBranco : LOGO.horizontal;
   const isCustomSlide = visible && !!verse?.background;
   const effectiveFontSize = fontSize * fitScale;
   const bgTransition = transitionMode === "fade" ? "background 0.4s ease" : "none";
@@ -156,7 +161,7 @@ export default function Presentation() {
           {churchLogo ? (
             <img src={churchLogo} alt="logo" style={{ width: "26vw", height: "26vw", objectFit: "contain", marginBottom: "1vh" }} />
           ) : (
-            <p style={{ color: t.text, fontFamily: SERIF, fontWeight: 600, fontSize: "9vw", lineHeight: 1, margin: "0 0 1vh", opacity: 0.9 }}>Verbo</p>
+            <img src={brandLogo} alt="Bíblia Verbo" style={{ width: "34vw", height: "auto", margin: "0 0 1vh" }} />
           )}
 
           {churchName && (
@@ -167,9 +172,9 @@ export default function Presentation() {
 
           <div style={{ width: "6vw", height: "2px", background: t.ref, opacity: 0.4, borderRadius: "2px" }} />
 
-          <p style={{ color: t.text, fontSize: "1.8vw", fontFamily: SERIF, opacity: 0.5, margin: 0 }}>
-            Bíblia Verbo
-          </p>
+          {churchLogo && (
+            <img src={brandLogo} alt="Bíblia Verbo" style={{ width: "9vw", height: "auto", opacity: 0.6 }} />
+          )}
 
           <p style={{ display: "flex", alignItems: "center", gap: "0.5vw", color: t.text, fontSize: "0.75vw", fontFamily: '"JetBrains Mono", ui-monospace, monospace', textTransform: "uppercase", letterSpacing: "0.14em", opacity: 0.3, margin: "0.4vh 0 0" }}>
             <span style={{ display: "inline-block", width: "0.8vw", height: "0.8vw", borderRadius: "50%", background: "#ff8a3d" }} />
