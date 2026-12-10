@@ -174,7 +174,7 @@ export default function Admin() {
   if (error) {
     return (
       <Page>
-        <EmptyState icon={ShieldAlert} title="Não foi possível abrir o painel" description={`${error} Sua conta precisa ter role = 'admin' em account_status.`} />
+        <EmptyState icon={ShieldAlert} title="Não foi possível abrir o painel" description="Tente novamente em instantes." />
       </Page>
     );
   }

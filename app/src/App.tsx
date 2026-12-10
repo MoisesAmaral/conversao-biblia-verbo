@@ -59,8 +59,9 @@ function ShellApp() {
           <Route path="/live" element={<LiveQueue />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/launcher" element={<Launcher />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/seller" element={<Seller />} />
+          {/* Painéis internos: quem não tem o papel volta ao início, sem mensagem. */}
+          <Route path="/admin" element={isAdmin ? <Admin /> : <Navigate to="/" replace />} />
+          <Route path="/seller" element={isSeller ? <Seller /> : <Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
