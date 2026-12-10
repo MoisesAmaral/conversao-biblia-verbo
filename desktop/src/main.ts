@@ -32,6 +32,13 @@ protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ]);
 
+// O Electron põe o nome do app ("Bíblia Verbo") no User-Agent. O acento quebra o
+// login: o Supabase grava o User-Agent na sessão e o banco recusa o byte inválido
+// ("Database error granting user"). Só ASCII daqui em diante.
+app.userAgentFallback = app.userAgentFallback
+  .replace(/B[^\s/]*bliaVerbo/g, "BibliaVerbo")
+  .replace(/[^ -~]/g, "");
+
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let mainWindow: BrowserWindow | null = null;
