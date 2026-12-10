@@ -10,8 +10,8 @@
     "build:renderer": "cd ../app && npx vite build --mode desktop --outDir ../desktop/renderer --emptyOutDir",
     "build:main": "tsc -p tsconfig.json",
     "build": "npm run build:renderer && npm run build:main",
-    "dev": "npm run build:main && cross-env BV_DEV_URL=http://localhost:5173 electron .",
-    "start": "npm run build && electron .",
+    "dev": "npm run build:main && cross-env NODE_OPTIONS= BV_DEV_URL=http://localhost:5173 electron .",
+    "start": "npm run build && cross-env NODE_OPTIONS= electron .",
     "package": "npm run build && electron-builder --win --publish never",
     "release": "npm run build && electron-builder --win --publish always"
   },
