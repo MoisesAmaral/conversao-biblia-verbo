@@ -15,16 +15,21 @@ import {
 } from "@phosphor-icons/react";
 
 export const appUrl = "https://app.bibliaverbo.com.br";
+/** Instalador do app Windows (GitHub Releases). Sobrescrevível por env na build. */
+export const downloadUrl =
+  import.meta.env.VITE_DESKTOP_DOWNLOAD_URL ||
+  "https://github.com/MoisesAmaral/biblia-verbo-releases/releases/latest/download/Biblia-Verbo-Setup.exe";
 export const whatsappUrl =
   "https://wa.me/5531998268940?text=Ol%C3%A1%2C%20quero%20conhecer%20a%20B%C3%ADblia%20Verbo%20para%20igreja.";
 export const email = "contato@123devs.com.br";
 
 export const navLinks = [
-  { label: "Como funciona", href: "#como-funciona" },
-  { label: "Teste agora", href: "#demo" },
-  { label: "Recursos", href: "#recursos" },
-  { label: "Planos", href: "#planos" },
-  { label: "Dúvidas", href: "#duvidas" },
+  { label: "Como funciona", href: "/#como-funciona" },
+  { label: "Teste agora", href: "/#demo" },
+  { label: "Recursos", href: "/#recursos" },
+  { label: "Planos", href: "/#planos" },
+  { label: "Baixar app", href: "/baixar" },
+  { label: "Dúvidas", href: "/#duvidas" },
 ];
 
 // Fatos do produto (nada de número inventado).

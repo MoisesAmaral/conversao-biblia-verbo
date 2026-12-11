@@ -21,7 +21,7 @@ export function Navbar() {
       }`}
     >
       <nav className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5 lg:px-8">
-        <a href="#topo" className="flex items-center gap-2.5" aria-label="Bíblia Verbo, início">
+        <a href="/#topo" className="flex items-center gap-2.5" aria-label="Bíblia Verbo, início">
           <Logo className="h-8 w-auto" alt="" />
         </a>
 
@@ -37,7 +37,7 @@ export function Navbar() {
           <a href={appUrl} className="hidden rounded-md px-3 py-2 text-label text-fg-muted transition hover:text-fg sm:inline-flex">
             Entrar
           </a>
-          <a href="#planos" className="inline-flex h-control-md items-center rounded-md bg-brand px-4 text-label text-brand-contrast transition hover:bg-brand-hover">
+          <a href="/#planos" className="inline-flex h-control-md items-center rounded-md bg-brand px-4 text-label text-brand-contrast transition hover:bg-brand-hover">
             Assinar
           </a>
           <button

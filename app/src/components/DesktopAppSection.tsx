@@ -127,7 +127,8 @@ export default function DesktopAppSection() {
       {desktop ? (
         <OfflineBibles />
       ) : (
-      <Card className="p-5 mb-6 flex flex-wrap items-center gap-4">
+      <>
+      <Card className="p-5 mb-4 flex flex-wrap items-center gap-4">
         <IconTile icon={WifiOff} />
         <div className="flex-1 min-w-[220px]">
           <p className="m-0 text-label text-fg">Bíblia Verbo para Windows</p>
@@ -139,6 +140,20 @@ export default function DesktopAppSection() {
           Baixar para Windows
         </Button>
       </Card>
+
+      <Card className="p-5 mb-6">
+        <p className="m-0 mb-3 overline">Como instalar</p>
+        <ol className="m-0 pl-5 list-decimal space-y-2 text-body-sm text-fg-muted marker:text-fg-subtle">
+          <li>Abra o arquivo <span className="text-fg">Biblia-Verbo-Setup.exe</span> que você baixou.</li>
+          <li>
+            Se o Windows mostrar <span className="text-fg">"O Windows protegeu o computador"</span>, clique em{" "}
+            <span className="text-fg">Mais informações</span> e depois em <span className="text-fg">Executar assim mesmo</span>.
+            É um aviso normal de apps novos.
+          </li>
+          <li>Abra o app e entre com este mesmo e-mail: o computador é ativado na hora.</li>
+        </ol>
+      </Card>
+      </>
       )}
 
       <div className="flex items-baseline justify-between mb-3">
