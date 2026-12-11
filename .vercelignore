@@ -1,0 +1,7 @@
+# A landing (projeto biblii-verbo) só precisa da raiz.
+# O app e o desktop têm projetos/builds próprios e não devem subir aqui.
+app
+desktop
+mobile
+dist
+node_modules
