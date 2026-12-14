@@ -8,6 +8,7 @@ export default defineConfig({
       input: {
         main: "index.html",
         baixar: "baixar.html",
+        afiliados: "afiliados.html",
       },
     },
   },

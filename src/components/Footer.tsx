@@ -32,6 +32,9 @@ export function Footer() {
           <a href={appUrl} className="transition hover:text-fg">
             Área do assinante
           </a>
+          <a href="/afiliados" className="transition hover:text-fg">
+            Seja afiliado
+          </a>
         </div>
       </div>
       <div className="mx-auto mt-12 flex max-w-[1200px] flex-col justify-between gap-3 border-t border-border pt-6 text-caption sm:flex-row">
