@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CaretDown, Check, CheckCircle, Minus, SealCheck, Star } from "@phosphor-icons/react";
 import { planMatrix, plans, whatsappUrl } from "../data/site";
+import { trackCheckoutClick, withTracking } from "../lib/tracking";
 import { Reveal, SectionTitle } from "./ui";
 
 const perDay = (price: string) =>
@@ -26,8 +27,12 @@ export function Pricing() {
 
         <div className="mt-14 grid gap-5 lg:grid-cols-3 lg:items-stretch">
           {plans.map((plan, i) => {
-            const href = plan.checkoutUrl || whatsappUrl;
-            const external = !plan.checkoutUrl;
+            const isCheckout = !!plan.checkoutUrl;
+            // Checkout da Hotmart: repassa gclid/utm_* e dispara a conversão no clique.
+            // Sem checkoutUrl, o botão cai no WhatsApp (sem conversão).
+            const href = isCheckout ? withTracking(plan.checkoutUrl) : whatsappUrl;
+            const external = !isCheckout;
+            const value = parseFloat(plan.price.replace(",", "."));
             return (
               <Reveal key={plan.id} delay={i * 0.08} className="h-full">
                 {/* O plano em destaque usa o tema escuro do app. */}
@@ -56,6 +61,7 @@ export function Pricing() {
                     href={href}
                     target={external ? "_blank" : undefined}
                     rel={external ? "noreferrer" : undefined}
+                    onClick={isCheckout ? (e) => trackCheckoutClick(e, href, value) : undefined}
                     className={`mt-7 flex h-control-xl w-full items-center justify-center rounded-lg text-[16px] font-bold transition hover:-translate-y-0.5 ${
                       plan.featured
                         ? "bg-brand text-brand-contrast shadow-lg hover:bg-brand-hover"
