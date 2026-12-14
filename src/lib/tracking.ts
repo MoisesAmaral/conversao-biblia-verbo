@@ -1,12 +1,10 @@
 // Google Ads (gtag.js) — conversão de clique "Assinar" antes de ir para a Hotmart.
-//
-// SUBSTITUIR pelos valores reais da conta (Google Ads → Conversões):
-//   - GOOGLE_ADS_ID: o mesmo ID do gtag carregado em index.html e baixar.html.
-//   - CONVERSION_LABEL: o rótulo da conversão de clique.
-// Enquanto estiverem como placeholder, o disparo é inofensivo e o link da Hotmart
-// continua funcionando normalmente.
-export const GOOGLE_ADS_ID = "AW-XXXXXXX";
-export const CONVERSION_LABEL = "RÓTULO_CLIQUE";
+// Conta 565-761-9592. O mesmo ID (AW-18607474688) é carregado em index.html e baixar.html.
+// Ação "Clique Assinar - Bíblia Verbo", rótulo oKYiCMX3sMwdEICQ3qhF.
+// (A conversão "Compra Hotmart" rótulo muNECJDjsMwdEICQ3qhF dispara na página de
+// obrigado da Hotmart, configurada no lado da Hotmart — não aqui.)
+export const GOOGLE_ADS_ID = "AW-18607474688";
+export const CONVERSION_LABEL = "oKYiCMX3sMwdEICQ3qhF";
 
 declare global {
   interface Window {
