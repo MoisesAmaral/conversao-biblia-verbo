@@ -26,3 +26,6 @@ dist-ssr/
 
 # Landing antiga, guardada só localmente
 _landing-antiga/
+
+# Cache de fontes do gerador de banners (baixadas pelo script)
+scripts/.fonts/
