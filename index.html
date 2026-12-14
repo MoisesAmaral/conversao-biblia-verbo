@@ -3,6 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Google tag (gtag.js) — SUBSTITUIR AW-XXXXXXX pelo ID real do Google Ads (igual em baixar.html e src/lib/tracking.ts) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=AW-XXXXXXX"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag("js", new Date());
+      gtag("config", "AW-XXXXXXX");
+    </script>
     <meta
       name="description"
       content="Projete Bíblia, Harpa Cristã e avisos na TV ou telão da igreja, com o logo da sua congregação. Planos a partir de R$ 29,90/mês, 7 dias de garantia."
