@@ -1,6 +1,7 @@
-# A landing (projeto biblii-verbo) só precisa da raiz.
-# O app e o desktop têm projetos/builds próprios e não devem subir aqui.
-app
+# Vale para a landing e também para o projeto do app (biblia-verbo-app),
+# porque a Vercel lê este arquivo da raiz do repositório nos dois.
+# Por isso a pasta app/ NÃO pode estar aqui: o build do app precisa dela.
+# O desktop gera o instalador (mais de 100 MB) e não é usado por nenhum dos dois.
 desktop
 mobile
 dist
